@@ -72,3 +72,10 @@ test('README exposes every prompt and Regex file on the repository landing page'
     for (const link of links) assert.match(readme, new RegExp(`\\(${link.replaceAll('.', '\\.')}\\)`));
     assert.match(readme, /<weather>hail<\/weather>/);
 });
+
+test('README shows the weather extension preview', async () => {
+    const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+
+    await assert.doesNotReject(access(new URL('../assets/weather-background-preview.png', import.meta.url)));
+    assert.match(readme, /!\[Weather Background snow effect in SillyTavern\]\(assets\/weather-background-preview\.png\)/);
+});

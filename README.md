@@ -2,6 +2,10 @@
 
 Weather Background turns a hidden AI weather tracker into a full-screen CSS effect behind SillyTavern. It supports Russian and English and never reacts to weather words outside the tracker tag.
 
+![Weather Background snow effect in SillyTavern](assets/weather-background-preview.png)
+
+*Snow effect with the Visible HTML tracker indicator.*
+
 ## Local installation
 
 In SillyTavern, open **Extensions → Install Extension** and paste:
