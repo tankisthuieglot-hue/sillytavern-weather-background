@@ -56,3 +56,19 @@ test('visible pack renders safe scoped HTML and removes weather from old prompt 
 test('obsolete all-purpose cleaner is not shipped beside the two packs', async () => {
     await assert.rejects(access(new URL('../regex/weather-tracker-cleaner.json', import.meta.url)), { code: 'ENOENT' });
 });
+
+test('README exposes every prompt and Regex file on the repository landing page', async () => {
+    const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+    const links = [
+        'packs/hidden/weather-prompt.md',
+        'packs/hidden/display-cleaner.json',
+        'packs/hidden/context-cleaner-depth-5.json',
+        'packs/visible-html/weather-prompt.md',
+        'packs/visible-html/weather-indicator.json',
+        'packs/visible-html/context-cleaner-depth-5.json',
+    ];
+
+    assert.match(readme, /## Tracker packs/);
+    for (const link of links) assert.match(readme, new RegExp(`\\(${link.replaceAll('.', '\\.')}\\)`));
+    assert.match(readme, /<weather>hail<\/weather>/);
+});

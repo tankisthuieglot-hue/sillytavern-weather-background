@@ -198,6 +198,16 @@
     to { transform: scale(1.05); opacity: 1; }
 }
 
+@media (max-width: 600px) {
+    #chat.st-weather-mobile-host {
+        isolation: isolate;
+    }
+
+    #chat.st-weather-mobile-host > #st-weather-background {
+        z-index: -1;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .weather-cloud,
     .weather-particle,

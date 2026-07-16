@@ -3,10 +3,40 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const elements = new Map();
+const globalListeners = {};
+
+function prependChild(parent, element) {
+    if (element.parentElement?.children) {
+        element.parentElement.children = element.parentElement.children.filter(child => child !== element);
+    }
+    parent.children.unshift(element);
+    element.parentElement = parent;
+    if (element.id) elements.set(element.id, element);
+}
+
+const chat = {
+    id: 'chat',
+    children: [],
+    classes: new Set(),
+    classList: {
+        toggle(name, force) {
+            if (force) chat.classes.add(name);
+            else chat.classes.delete(name);
+        },
+        contains(name) {
+            return chat.classes.has(name);
+        },
+    },
+    prepend(element) {
+        prependChild(this, element);
+    },
+};
+
 globalThis.document = {
     body: {
+        children: [],
         prepend(element) {
-            elements.set(element.id, element);
+            prependChild(this, element);
         },
     },
     createElement() {
@@ -51,8 +81,12 @@ globalThis.document = {
         };
     },
     getElementById(id) {
+        if (id === 'chat') return chat;
         return elements.get(id) ?? null;
     },
+};
+globalThis.addEventListener = (type, listener) => {
+    globalListeners[type] = listener;
 };
 
 const { renderLightningSvg, setWeatherEffect } = await import('../src/background-renderer.js');
@@ -130,6 +164,49 @@ test('uses reduced scene density on phone-sized viewports', () => {
     } finally {
         globalThis.matchMedia = originalMatchMedia;
     }
+});
+
+test('hosts mobile weather inside the chat background layer', () => {
+    const originalMatchMedia = globalThis.matchMedia;
+    globalThis.matchMedia = query => ({ matches: query === '(max-width: 600px)' });
+
+    try {
+        setWeatherEffect('rain');
+        const root = elements.get('st-weather-background');
+
+        assert.equal(root.parentElement, chat);
+        assert.equal(chat.classList.contains('st-weather-mobile-host'), true);
+    } finally {
+        globalThis.matchMedia = originalMatchMedia;
+    }
+});
+
+test('viewport changes move the existing weather scene without rebuilding it', () => {
+    const originalMatchMedia = globalThis.matchMedia;
+    let mobile = true;
+    globalThis.matchMedia = query => ({ matches: query === '(max-width: 600px)' && mobile });
+
+    try {
+        setWeatherEffect('snow');
+        const root = elements.get('st-weather-background');
+        const children = root.children;
+        mobile = false;
+
+        assert.equal(typeof globalListeners.resize, 'function');
+        globalListeners.resize();
+        assert.equal(root.parentElement, document.body);
+        assert.equal(root.children, children);
+        assert.equal(chat.classList.contains('st-weather-mobile-host'), false);
+    } finally {
+        globalThis.matchMedia = originalMatchMedia;
+    }
+});
+
+test('mobile chat host isolates the weather below message content', async () => {
+    const stylesheet = await readFile(new URL('../style.css', import.meta.url), 'utf8');
+
+    assert.match(stylesheet, /#chat\.st-weather-mobile-host\s*\{[^}]*isolation:\s*isolate/s);
+    assert.match(stylesheet, /#chat\.st-weather-mobile-host\s*>\s*#st-weather-background\s*\{[^}]*z-index:\s*-1/s);
 });
 
 test('lightning owns all timers through one abort listener', async () => {

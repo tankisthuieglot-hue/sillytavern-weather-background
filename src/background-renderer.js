@@ -1,19 +1,34 @@
 import { createLightningGeometry, createParticleDescriptor, createWeatherScene } from './weather-scene.js';
 
 const ROOT_ID = 'st-weather-background';
+const MOBILE_QUERY = '(max-width: 600px)';
+const MOBILE_HOST_CLASS = 'st-weather-mobile-host';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 let activeSession = null;
 
+function syncBackgroundHost(root) {
+    const chat = document.getElementById('chat');
+    const useChat = Boolean(chat && globalThis.matchMedia?.(MOBILE_QUERY).matches);
+    const host = useChat ? chat : document.body;
+    chat?.classList.toggle(MOBILE_HOST_CLASS, useChat);
+    if (root.parentElement !== host) host.prepend(root);
+}
+
 function getBackgroundRoot() {
     let root = document.getElementById(ROOT_ID);
-    if (root) return root;
-
-    root = document.createElement('div');
-    root.id = ROOT_ID;
-    root.setAttribute('aria-hidden', 'true');
-    document.body.prepend(root);
+    if (!root) {
+        root = document.createElement('div');
+        root.id = ROOT_ID;
+        root.setAttribute('aria-hidden', 'true');
+    }
+    syncBackgroundHost(root);
     return root;
 }
+
+globalThis.addEventListener?.('resize', () => {
+    const root = document.getElementById(ROOT_ID);
+    if (root) syncBackgroundHost(root);
+}, { passive: true });
 
 function createElement(className, variables = {}) {
     const element = document.createElement('div');
@@ -155,7 +170,7 @@ export function setWeatherEffect(state) {
     }
 
     const random = Math.random;
-    const mobileViewport = globalThis.matchMedia?.('(max-width: 600px)').matches ?? false;
+    const mobileViewport = globalThis.matchMedia?.(MOBILE_QUERY).matches ?? false;
     const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const density = reducedMotion ? 0.25 : mobileViewport ? 0.55 : 1;
     const scene = createWeatherScene(nextState, { random, density });
