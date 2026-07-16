@@ -30,3 +30,7 @@ Tracker weather is cleared before every chat transition and can be restored from
 ## Effects
 
 Rain, thunderstorm, snow, blizzard, clouds, sun, and hail use CSS animation with a bounded pool of browser-generated elements. Reduced-motion browser settings stop animation and lightning.
+
+## Community
+
+Looking for SillyTavern presets and a place to chat? [Join our Discord community](https://discord.gg/zrEzPKxMqU).
