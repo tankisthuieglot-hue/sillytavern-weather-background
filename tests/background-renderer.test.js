@@ -31,6 +31,24 @@ const chat = {
     },
 };
 
+const sheld = {
+    id: 'sheld',
+    children: [],
+    classes: new Set(),
+    classList: {
+        toggle(name, force) {
+            if (force) sheld.classes.add(name);
+            else sheld.classes.delete(name);
+        },
+        contains(name) {
+            return sheld.classes.has(name);
+        },
+    },
+    prepend(element) {
+        prependChild(this, element);
+    },
+};
+
 globalThis.document = {
     body: {
         children: [],
@@ -81,6 +99,7 @@ globalThis.document = {
     },
     getElementById(id) {
         if (id === 'chat') return chat;
+        if (id === 'sheld') return sheld;
         return elements.get(id) ?? null;
     },
 };
@@ -171,12 +190,13 @@ test('narrow viewports keep weather on the body by default', () => {
 
         assert.equal(root.parentElement, document.body);
         assert.equal(chat.classList.contains('st-weather-mobile-host'), false);
+        assert.equal(sheld.classList.contains('st-weather-mobile-host'), false);
     } finally {
         globalThis.matchMedia = originalMatchMedia;
     }
 });
 
-test('manual mobile mode forces the optimized scene inside chat', () => {
+test('manual mobile mode hosts the optimized scene in the shell', () => {
     const originalMatchMedia = globalThis.matchMedia;
     globalThis.matchMedia = () => ({ matches: false });
 
@@ -186,8 +206,9 @@ test('manual mobile mode forces the optimized scene inside chat', () => {
         const drops = root.children.filter(child => child.className.includes('weather-particle'));
         const clouds = root.children.filter(child => child.className.includes('weather-cloud'));
 
-        assert.equal(root.parentElement, chat);
-        assert.equal(chat.classList.contains('st-weather-mobile-host'), true);
+        assert.equal(root.parentElement, sheld);
+        assert.equal(sheld.classList.contains('st-weather-mobile-host'), true);
+        assert.equal(chat.classList.contains('st-weather-mobile-host'), false);
         assert.equal(drops.length, 38);
         assert.equal(clouds.length, 3);
     } finally {
@@ -201,26 +222,28 @@ test('disabling manual mobile mode returns weather to the body', () => {
     const root = elements.get('st-weather-background');
 
     assert.equal(root.parentElement, document.body);
+    assert.equal(sheld.classList.contains('st-weather-mobile-host'), false);
     assert.equal(chat.classList.contains('st-weather-mobile-host'), false);
 });
 
-test('clearing weather releases the mobile chat layer', () => {
+test('clearing weather releases the mobile shell layer', () => {
     setWeatherEffect('rain', { mobileMode: true });
     setWeatherEffect(null, { mobileMode: true });
     const root = elements.get('st-weather-background');
 
     assert.equal(root.parentElement, document.body);
     assert.equal(root.dataset.weather, 'none');
+    assert.equal(sheld.classList.contains('st-weather-mobile-host'), false);
     assert.equal(chat.classList.contains('st-weather-mobile-host'), false);
 });
 
-test('manual mobile host paints weather above tint and below chat content', async () => {
+test('manual mobile host paints weather under the translucent chat', async () => {
     const stylesheet = await readFile(new URL('../style.css', import.meta.url), 'utf8');
 
-    assert.match(stylesheet, /#chat\.st-weather-mobile-host\s*\{[^}]*isolation:\s*isolate/s);
-    assert.match(stylesheet, /#chat\.st-weather-mobile-host\s*>\s*#st-weather-background\s*\{[^}]*z-index:\s*0/s);
-    assert.match(stylesheet, /#chat\.st-weather-mobile-host\s*>\s*:not\(#st-weather-background\)\s*\{[^}]*z-index:\s*1/s);
-    assert.match(stylesheet, /#chat\.st-weather-mobile-host[^{]*\.weather-particle\s*\{[^}]*box-shadow:\s*none/s);
+    assert.match(stylesheet, /#sheld\.st-weather-mobile-host\s*\{[^}]*isolation:\s*isolate/s);
+    assert.match(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*#st-weather-background\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*0/s);
+    assert.doesNotMatch(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*:not\(#st-weather-background\)/s);
+    assert.match(stylesheet, /#sheld\.st-weather-mobile-host[^{]*\.weather-particle\s*\{[^}]*box-shadow:\s*none/s);
 });
 
 test('lightning owns all timers through one abort listener', async () => {

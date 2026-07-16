@@ -7,10 +7,12 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 let activeSession = null;
 
 function syncBackgroundHost(root, mobileMode) {
+    const sheld = document.getElementById('sheld');
     const chat = document.getElementById('chat');
-    const useChat = Boolean(chat && mobileMode);
-    const host = useChat ? chat : document.body;
-    chat?.classList.toggle(MOBILE_HOST_CLASS, useChat);
+    const useShell = Boolean(sheld && mobileMode);
+    const host = useShell ? sheld : document.body;
+    sheld?.classList.toggle(MOBILE_HOST_CLASS, useShell);
+    chat?.classList.toggle(MOBILE_HOST_CLASS, false);
     if (root.parentElement !== host) host.prepend(root);
 }
 
