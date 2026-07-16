@@ -6,29 +6,24 @@ const MOBILE_HOST_CLASS = 'st-weather-mobile-host';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 let activeSession = null;
 
-function syncBackgroundHost(root) {
+function syncBackgroundHost(root, mobileMode) {
     const chat = document.getElementById('chat');
-    const useChat = Boolean(chat && globalThis.matchMedia?.(MOBILE_QUERY).matches);
+    const useChat = Boolean(chat && mobileMode);
     const host = useChat ? chat : document.body;
     chat?.classList.toggle(MOBILE_HOST_CLASS, useChat);
     if (root.parentElement !== host) host.prepend(root);
 }
 
-function getBackgroundRoot() {
+function getBackgroundRoot(mobileMode) {
     let root = document.getElementById(ROOT_ID);
     if (!root) {
         root = document.createElement('div');
         root.id = ROOT_ID;
         root.setAttribute('aria-hidden', 'true');
     }
-    syncBackgroundHost(root);
+    syncBackgroundHost(root, mobileMode);
     return root;
 }
-
-globalThis.addEventListener?.('resize', () => {
-    const root = document.getElementById(ROOT_ID);
-    if (root) syncBackgroundHost(root);
-}, { passive: true });
 
 function createElement(className, variables = {}) {
     const element = document.createElement('div');
@@ -156,12 +151,12 @@ function scheduleLightning(root, signal, random) {
     }, { once: true });
 }
 
-export function setWeatherEffect(state) {
+export function setWeatherEffect(state, { mobileMode = false } = {}) {
     activeSession?.abort();
     const controller = new AbortController();
     activeSession = controller;
-    const root = getBackgroundRoot();
     const nextState = state ?? 'none';
+    const root = getBackgroundRoot(mobileMode && nextState !== 'none');
     root.dataset.weather = nextState;
 
     if (nextState === 'none' || nextState === 'clear') {
@@ -172,7 +167,7 @@ export function setWeatherEffect(state) {
     const random = Math.random;
     const mobileViewport = globalThis.matchMedia?.(MOBILE_QUERY).matches ?? false;
     const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const density = reducedMotion ? 0.25 : mobileViewport ? 0.55 : 1;
+    const density = reducedMotion ? 0.25 : mobileMode ? 0.4 : mobileViewport ? 0.55 : 1;
     const scene = createWeatherScene(nextState, { random, density });
     const lighting = scene.lighting ?? { x: 78, y: 12, rayAngle: -8 };
     root.style.setProperty('--sun-x', `${lighting.x}%`);

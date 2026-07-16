@@ -198,14 +198,26 @@
     to { transform: scale(1.05); opacity: 1; }
 }
 
-@media (max-width: 600px) {
-    #chat.st-weather-mobile-host {
-        isolation: isolate;
-    }
+#chat.st-weather-mobile-host {
+    isolation: isolate;
+}
 
-    #chat.st-weather-mobile-host > #st-weather-background {
-        z-index: -1;
-    }
+#chat.st-weather-mobile-host > #st-weather-background {
+    z-index: 0;
+}
+
+#chat.st-weather-mobile-host > :not(#st-weather-background) {
+    position: relative;
+    z-index: 1;
+}
+
+#chat.st-weather-mobile-host .weather-cloud {
+    filter: blur(calc(var(--cloud-blur) * .55));
+}
+
+#chat.st-weather-mobile-host .weather-particle {
+    box-shadow: none;
+    filter: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

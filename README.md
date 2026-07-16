@@ -27,7 +27,7 @@ Supported states: rain/дождь, thunderstorm/гроза, snow/снег, blizz
 
 ## Chat and mobile behavior
 
-Tracker weather is cleared before every chat transition and can be restored from the newest valid tag in the newly opened chat. The permanent-effect reset policy is enabled by default. On screens up to 600 px wide, the weather layer is placed inside the chat behind messages and uses fewer particles and clouds while keeping all depth layers; desktop behavior remains unchanged.
+Tracker weather is cleared before every chat transition and can be restored from the newest valid tag in the newly opened chat. The permanent-effect reset policy is enabled by default. Narrow screens automatically use fewer particles. If a mobile browser does not show the normal background layer, enable **Mobile compatibility mode** in the extension settings: it places an additional optimized layer inside the chat, behind the messages. This option is disabled by default.
 
 ## Effects
 

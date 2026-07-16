@@ -9,6 +9,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     permanentEffect: 'none',
     restoreOnChatOpen: false,
     clearPermanentOnChatChange: true,
+    mobileMode: false,
 });
 let activeTrackerState = null;
 
@@ -31,6 +32,10 @@ function applyOpacity() {
     document.documentElement.style.setProperty('--st-weather-opacity', String(getSettings().opacity / 100));
 }
 
+function applyWeatherEffect(state) {
+    setWeatherEffect(state, { mobileMode: getSettings().mobileMode });
+}
+
 function processLastAssistantMessage() {
     const { chat } = SillyTavern.getContext();
     const message = [...(chat ?? [])].reverse().find(entry => entry?.is_user === false && typeof entry.mes === 'string');
@@ -39,19 +44,19 @@ function processLastAssistantMessage() {
     const parsed = parseWeatherTrackers(message.mes);
     if (!parsed.found || !parsed.state) return;
     activeTrackerState = parsed.state;
-    setWeatherEffect(resolveState(activeTrackerState));
+    applyWeatherEffect(resolveState(activeTrackerState));
 }
 
 function syncWeatherFromCurrentChat() {
     const { chat } = SillyTavern.getContext();
     activeTrackerState = findLatestWeatherState(chat);
-    setWeatherEffect(resolveState(activeTrackerState));
+    applyWeatherEffect(resolveState(activeTrackerState));
 }
 
 function restoreOrClear(chatId = SillyTavern.getContext().chatId, isChatChange = true) {
     const context = SillyTavern.getContext();
     const settings = getSettings();
-    setWeatherEffect(null);
+    applyWeatherEffect(null);
     activeTrackerState = null;
 
     const transition = resolveChatTransition({
@@ -70,7 +75,7 @@ function restoreOrClear(chatId = SillyTavern.getContext().chatId, isChatChange =
         context.saveSettingsDebounced();
     }
 
-    if (settings.enabled) setWeatherEffect(transition.state);
+    if (settings.enabled) applyWeatherEffect(transition.state);
 }
 
 async function renderSettings() {
@@ -82,18 +87,20 @@ async function renderSettings() {
     $('#weather-background-permanent').val(settings.permanentEffect);
     $('#weather-background-restore').prop('checked', settings.restoreOnChatOpen);
     $('#weather-background-clear-permanent').prop('checked', settings.clearPermanentOnChatChange);
+    $('#weather-background-mobile-mode').prop('checked', settings.mobileMode);
     $('#weather-background-opacity').on('input', () => {
         settings.opacity = Number($('#weather-background-opacity').val());
         applyOpacity();
         context.saveSettingsDebounced();
     });
-    $('#weather-background-enabled, #weather-background-permanent, #weather-background-restore, #weather-background-clear-permanent').on('change', () => {
+    $('#weather-background-enabled, #weather-background-permanent, #weather-background-restore, #weather-background-clear-permanent, #weather-background-mobile-mode').on('change', () => {
         settings.enabled = $('#weather-background-enabled').prop('checked');
         settings.permanentEffect = $('#weather-background-permanent').val();
         settings.restoreOnChatOpen = $('#weather-background-restore').prop('checked');
         settings.clearPermanentOnChatChange = $('#weather-background-clear-permanent').prop('checked');
+        settings.mobileMode = $('#weather-background-mobile-mode').prop('checked');
         applyOpacity();
-        setWeatherEffect(resolveState(activeTrackerState));
+        applyWeatherEffect(resolveState(activeTrackerState));
         context.saveSettingsDebounced();
     });
 }

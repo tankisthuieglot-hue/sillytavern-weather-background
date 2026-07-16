@@ -17,7 +17,22 @@ test('settings changes preserve the last weather received from the tracker', asy
 
     assert.match(source, /let activeTrackerState = null;/);
     assert.match(source, /activeTrackerState = parsed\.state;/);
-    assert.match(source, /setWeatherEffect\(resolveState\(activeTrackerState\)\);/);
+    assert.match(source, /applyWeatherEffect\(resolveState\(activeTrackerState\)\);/);
+});
+
+test('manual mobile compatibility mode is persisted and passed to the renderer', async () => {
+    const settings = await readFile(new URL('../settings.html', import.meta.url), 'utf8');
+    const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
+    const english = JSON.parse(await readFile(new URL('../i18n/en-us.json', import.meta.url), 'utf8'));
+    const russian = JSON.parse(await readFile(new URL('../i18n/ru-ru.json', import.meta.url), 'utf8'));
+
+    assert.match(settings, /id="weather-background-mobile-mode"/);
+    assert.match(source, /mobileMode:\s*false/);
+    assert.match(source, /function applyWeatherEffect\(state\)/);
+    assert.match(source, /setWeatherEffect\(state,\s*\{\s*mobileMode:\s*getSettings\(\)\.mobileMode\s*\}\)/);
+    assert.match(source, /settings\.mobileMode = \$\('#weather-background-mobile-mode'\)\.prop\('checked'\)/);
+    assert.equal(english['Mobile compatibility mode'], 'Mobile compatibility mode');
+    assert.equal(russian['Mobile compatibility mode'], 'Мобильный режим');
 });
 
 test('extension reads tracker tags without deleting the stored source', async () => {
