@@ -35,21 +35,16 @@ test('manual mobile compatibility mode is persisted and passed to the renderer',
     assert.equal(russian['Mobile compatibility mode'], 'Мобильный режим');
 });
 
-test('settings expose live runtime diagnostics that can be copied on the phone', async () => {
+test('release settings do not expose runtime diagnostics', async () => {
     const settings = await readFile(new URL('../settings.html', import.meta.url), 'utf8');
     const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
+    const stylesheet = await readFile(new URL('../style.css', import.meta.url), 'utf8');
     const manifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'));
 
-    assert.match(settings, /id="weather-background-diagnostics"/);
-    assert.match(settings, /id="weather-background-copy-diagnostics"/);
-    assert.match(source, /function collectWeatherDiagnostics\(\)/);
-    assert.match(source, /root\.getBoundingClientRect\(\)/);
-    assert.match(source, /root\.children\.length/);
-    assert.match(source, /root\.querySelector\('\.weather-particle'\)/);
-    assert.match(source, /chatBackground/);
-    assert.match(source, /navigator\.clipboard\?\.writeText/);
-    assert.equal(manifest.version, '0.1.2');
-    assert.match(source, /`version=\$\{EXTENSION_VERSION\}/);
+    assert.doesNotMatch(settings, /weather-background-diagnostics|weather-background-copy-diagnostics/);
+    assert.doesNotMatch(source, /collectWeatherDiagnostics|updateDiagnostics|latestDiagnostics|navigator\.clipboard/);
+    assert.doesNotMatch(stylesheet, /weather-background-diagnostics|weather-background-copy-diagnostics/);
+    assert.equal(manifest.version, '0.1.3');
 });
 
 test('extension settings stack controls vertically on narrow screens', async () => {
@@ -88,7 +83,6 @@ test('opacity input updates CSS without rebuilding the weather scene', async () 
 
     assert.notEqual(start, -1);
     assert.match(opacityHandler, /applyOpacity\(\)/);
-    assert.match(opacityHandler, /updateDiagnostics\(\)/);
     assert.doesNotMatch(opacityHandler, /setWeatherEffect/);
 });
 
