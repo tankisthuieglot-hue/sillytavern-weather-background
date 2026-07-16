@@ -242,6 +242,12 @@
     z-index: 0;
 }
 
+#sheld.st-weather-mobile-host > #chat {
+    background-color: color-mix(in srgb, var(--SmartThemeChatTintColor) 72%, transparent) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
 #sheld.st-weather-mobile-host .weather-cloud {
     filter: blur(calc(var(--cloud-blur) * .55));
 }

@@ -3,7 +3,7 @@ import { parseWeatherTrackers } from './src/weather-parser.js';
 import { findLatestWeatherState, resolveChatTransition } from './src/weather-lifecycle.js';
 
 const MODULE_NAME = 'weather_background';
-const EXTENSION_VERSION = '0.1.1';
+const EXTENSION_VERSION = '0.1.2';
 const DEFAULT_SETTINGS = Object.freeze({
     enabled: true,
     opacity: 65,
@@ -44,7 +44,9 @@ function collectWeatherDiagnostics() {
 
     const rect = root.getBoundingClientRect();
     const rootStyle = getComputedStyle(root);
-    const particle = root.querySelector('.weather-particle, .weather-cloud, .weather-glow');
+    const particle = root.querySelector('.weather-particle')
+        ?? root.querySelector('.weather-cloud')
+        ?? root.querySelector('.weather-glow');
     const particleStyle = particle ? getComputedStyle(particle) : null;
     const chatBackground = chat ? getComputedStyle(chat).backgroundColor : 'missing';
     const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;

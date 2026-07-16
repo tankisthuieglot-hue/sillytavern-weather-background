@@ -244,6 +244,8 @@ test('manual mobile host paints weather under the translucent chat', async () =>
     assert.match(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*#st-weather-background\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*0/s);
     assert.doesNotMatch(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*:not\(#st-weather-background\)/s);
     assert.match(stylesheet, /#sheld\.st-weather-mobile-host[^{]*\.weather-particle\s*\{[^}]*box-shadow:\s*none/s);
+    assert.match(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*#chat\s*\{[^}]*background-color:\s*color-mix\(in srgb,\s*var\(--SmartThemeChatTintColor\)\s*72%,\s*transparent\)\s*!important/s);
+    assert.match(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*#chat\s*\{[^}]*backdrop-filter:\s*none\s*!important/s);
 });
 
 test('lightning owns all timers through one abort listener', async () => {

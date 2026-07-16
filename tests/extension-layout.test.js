@@ -45,9 +45,10 @@ test('settings expose live runtime diagnostics that can be copied on the phone',
     assert.match(source, /function collectWeatherDiagnostics\(\)/);
     assert.match(source, /root\.getBoundingClientRect\(\)/);
     assert.match(source, /root\.children\.length/);
+    assert.match(source, /root\.querySelector\('\.weather-particle'\)/);
     assert.match(source, /chatBackground/);
     assert.match(source, /navigator\.clipboard\?\.writeText/);
-    assert.equal(manifest.version, '0.1.1');
+    assert.equal(manifest.version, '0.1.2');
     assert.match(source, /`version=\$\{EXTENSION_VERSION\}/);
 });
 
