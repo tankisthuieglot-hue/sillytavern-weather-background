@@ -11,6 +11,41 @@
     transition: opacity .7s ease;
 }
 
+.weather-background-settings .inline-drawer-content > label {
+    display: block;
+    width: 100%;
+    margin-top: .55rem;
+}
+
+#weather-background-opacity,
+#weather-background-permanent {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#weather-background-diagnostics {
+    display: block;
+    width: 100%;
+    max-height: 9rem;
+    overflow: auto;
+    padding: .55rem;
+    box-sizing: border-box;
+    border: 1px solid var(--SmartThemeBorderColor);
+    border-radius: 6px;
+    background: rgb(0 0 0 / .22);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+    font-size: .78rem;
+    line-height: 1.35;
+}
+
+#weather-background-copy-diagnostics {
+    width: 100%;
+    margin-top: .45rem;
+}
+
 #st-weather-background[data-weather="none"],
 #st-weather-background[data-weather="clear"] { opacity: 0; }
 

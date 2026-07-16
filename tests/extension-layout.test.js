@@ -35,6 +35,30 @@ test('manual mobile compatibility mode is persisted and passed to the renderer',
     assert.equal(russian['Mobile compatibility mode'], 'Мобильный режим');
 });
 
+test('settings expose live runtime diagnostics that can be copied on the phone', async () => {
+    const settings = await readFile(new URL('../settings.html', import.meta.url), 'utf8');
+    const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
+    const manifest = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url), 'utf8'));
+
+    assert.match(settings, /id="weather-background-diagnostics"/);
+    assert.match(settings, /id="weather-background-copy-diagnostics"/);
+    assert.match(source, /function collectWeatherDiagnostics\(\)/);
+    assert.match(source, /root\.getBoundingClientRect\(\)/);
+    assert.match(source, /root\.children\.length/);
+    assert.match(source, /chatBackground/);
+    assert.match(source, /navigator\.clipboard\?\.writeText/);
+    assert.equal(manifest.version, '0.1.1');
+    assert.match(source, /`version=\$\{EXTENSION_VERSION\}/);
+});
+
+test('extension settings stack controls vertically on narrow screens', async () => {
+    const stylesheet = await readFile(new URL('../style.css', import.meta.url), 'utf8');
+
+    assert.match(stylesheet, /\.weather-background-settings\s+\.inline-drawer-content\s*>\s*label\s*\{[^}]*display:\s*block[^}]*width:\s*100%/s);
+    assert.match(stylesheet, /#weather-background-opacity[^}]*width:\s*100%/s);
+    assert.match(stylesheet, /#weather-background-permanent[^}]*width:\s*100%/s);
+});
+
 test('extension reads tracker tags without deleting the stored source', async () => {
     const source = await readFile(new URL('../index.js', import.meta.url), 'utf8');
 
@@ -63,6 +87,7 @@ test('opacity input updates CSS without rebuilding the weather scene', async () 
 
     assert.notEqual(start, -1);
     assert.match(opacityHandler, /applyOpacity\(\)/);
+    assert.match(opacityHandler, /updateDiagnostics\(\)/);
     assert.doesNotMatch(opacityHandler, /setWeatherEffect/);
 });
 

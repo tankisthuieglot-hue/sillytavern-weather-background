@@ -3,6 +3,7 @@ import { parseWeatherTrackers } from './src/weather-parser.js';
 import { findLatestWeatherState, resolveChatTransition } from './src/weather-lifecycle.js';
 
 const MODULE_NAME = 'weather_background';
+const EXTENSION_VERSION = '0.1.1';
 const DEFAULT_SETTINGS = Object.freeze({
     enabled: true,
     opacity: 65,
@@ -12,6 +13,7 @@ const DEFAULT_SETTINGS = Object.freeze({
     mobileMode: false,
 });
 let activeTrackerState = null;
+let latestDiagnostics = '';
 
 function getSettings() {
     const { extensionSettings } = SillyTavern.getContext();
@@ -32,8 +34,49 @@ function applyOpacity() {
     document.documentElement.style.setProperty('--st-weather-opacity', String(getSettings().opacity / 100));
 }
 
+function collectWeatherDiagnostics() {
+    const settings = getSettings();
+    const root = document.getElementById('st-weather-background');
+    const chat = document.getElementById('chat');
+    if (!root) {
+        return `version=${EXTENSION_VERSION} | state=missing | mode=${settings.mobileMode ? 'on' : 'off'} | root=no | viewport=${window.innerWidth}x${window.innerHeight}\nUA=${navigator.userAgent}`;
+    }
+
+    const rect = root.getBoundingClientRect();
+    const rootStyle = getComputedStyle(root);
+    const particle = root.querySelector('.weather-particle, .weather-cloud, .weather-glow');
+    const particleStyle = particle ? getComputedStyle(particle) : null;
+    const chatBackground = chat ? getComputedStyle(chat).backgroundColor : 'missing';
+    const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const summary = [
+        `version=${EXTENSION_VERSION}`,
+        `state=${root.dataset.weather ?? 'missing'}`,
+        `mode=${settings.mobileMode ? 'on' : 'off'}`,
+        `host=${root.parentElement?.id || root.parentElement?.tagName || 'none'}`,
+        `connected=${root.isConnected}`,
+        `rect=${Math.round(rect.width)}x${Math.round(rect.height)}`,
+        `children=${root.children.length}`,
+        `display=${rootStyle.display}`,
+        `visibility=${rootStyle.visibility}`,
+        `opacity=${rootStyle.opacity}`,
+        `position=${rootStyle.position}`,
+        `z=${rootStyle.zIndex}`,
+        `animation=${particleStyle?.animationName || 'none'}`,
+        `reducedMotion=${reducedMotion ? 'yes' : 'no'}`,
+        `chatBackground=${chatBackground}`,
+        `viewport=${window.innerWidth}x${window.innerHeight}`,
+    ].join(' | ');
+    return `${summary}\nUA=${navigator.userAgent}`;
+}
+
+function updateDiagnostics() {
+    latestDiagnostics = collectWeatherDiagnostics();
+    $('#weather-background-diagnostics').text(latestDiagnostics);
+}
+
 function applyWeatherEffect(state) {
     setWeatherEffect(state, { mobileMode: getSettings().mobileMode });
+    updateDiagnostics();
 }
 
 function processLastAssistantMessage() {
@@ -88,9 +131,11 @@ async function renderSettings() {
     $('#weather-background-restore').prop('checked', settings.restoreOnChatOpen);
     $('#weather-background-clear-permanent').prop('checked', settings.clearPermanentOnChatChange);
     $('#weather-background-mobile-mode').prop('checked', settings.mobileMode);
+    updateDiagnostics();
     $('#weather-background-opacity').on('input', () => {
         settings.opacity = Number($('#weather-background-opacity').val());
         applyOpacity();
+        updateDiagnostics();
         context.saveSettingsDebounced();
     });
     $('#weather-background-enabled, #weather-background-permanent, #weather-background-restore, #weather-background-clear-permanent, #weather-background-mobile-mode').on('change', () => {
@@ -102,6 +147,16 @@ async function renderSettings() {
         applyOpacity();
         applyWeatherEffect(resolveState(activeTrackerState));
         context.saveSettingsDebounced();
+    });
+    $('#weather-background-copy-diagnostics').on('click', async () => {
+        updateDiagnostics();
+        try {
+            const writePromise = navigator.clipboard?.writeText(latestDiagnostics);
+            if (!writePromise) throw new Error('Clipboard API unavailable');
+            await writePromise;
+        } catch {
+            $('#weather-background-diagnostics').text(`${latestDiagnostics}\nCopy unavailable: select this text manually.`);
+        }
     });
 }
 
