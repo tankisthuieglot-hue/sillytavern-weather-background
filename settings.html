@@ -1,0 +1,17 @@
+<div class="weather-background-settings inline-drawer">
+    <div class="inline-drawer-toggle inline-drawer-header">
+        <b data-i18n="Weather Background">Weather Background</b>
+        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+    </div>
+    <div class="inline-drawer-content">
+        <label><input id="weather-background-enabled" type="checkbox"> <span data-i18n="Enable effects">Enable effects</span></label>
+        <label for="weather-background-opacity" data-i18n="Opacity">Opacity</label>
+        <input id="weather-background-opacity" type="range" min="0" max="100" step="1">
+        <label for="weather-background-permanent" data-i18n="Permanent effect">Permanent effect</label>
+        <select id="weather-background-permanent">
+            <option value="none" data-i18n="None">None</option><option value="rain" data-i18n="Rain">Rain</option><option value="thunderstorm" data-i18n="Thunderstorm">Thunderstorm</option><option value="snow" data-i18n="Snow">Snow</option><option value="blizzard" data-i18n="Blizzard">Blizzard</option><option value="cloudy" data-i18n="Cloudy">Cloudy</option><option value="sunny" data-i18n="Sunny">Sunny</option><option value="hail" data-i18n="Hail">Hail</option><option value="clear" data-i18n="Clear">Clear</option>
+        </select>
+        <label><input id="weather-background-restore" type="checkbox"> <span data-i18n="Restore on chat open">Restore on chat open</span></label>
+        <label><input id="weather-background-clear-permanent" type="checkbox"> <span data-i18n="Turn off permanent effect when changing chats">Turn off permanent effect when changing chats</span></label>
+    </div>
+</div>

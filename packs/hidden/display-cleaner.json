@@ -1,0 +1,15 @@
+{
+  "id": "6b3cc97a-d225-4e24-938f-5de1c3920001",
+  "scriptName": "Weather Tracker — hide from chat",
+  "findRegex": "/<(weather|погода)>\\s*[^<]+?\\s*<\\/\\1>\\s*/giu",
+  "replaceString": "",
+  "trimStrings": [],
+  "placement": [2],
+  "disabled": false,
+  "markdownOnly": true,
+  "promptOnly": false,
+  "runOnEdit": true,
+  "substituteRegex": 0,
+  "minDepth": null,
+  "maxDepth": null
+}

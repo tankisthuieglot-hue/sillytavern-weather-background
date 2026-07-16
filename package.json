@@ -1,0 +1,8 @@
+{
+  "name": "sillytavern-weather-background",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

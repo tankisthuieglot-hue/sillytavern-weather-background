@@ -1,0 +1,15 @@
+{
+  "id": "6b3cc97a-d225-4e24-938f-5de1c3920004",
+  "scriptName": "Weather Tracker HTML — remove from context at depth 5+",
+  "findRegex": "/<(weather|погода)>\\s*[^<]+?\\s*<\\/\\1>\\s*/giu",
+  "replaceString": "",
+  "trimStrings": [],
+  "placement": [2],
+  "disabled": false,
+  "markdownOnly": false,
+  "promptOnly": true,
+  "runOnEdit": true,
+  "substituteRegex": 0,
+  "minDepth": 5,
+  "maxDepth": null
+}
