@@ -129,17 +129,13 @@ test('renders individual drops and cloud masses for rain', () => {
     assert.ok(drops.every(drop => '--angle' in drop.style.values));
 });
 
-test('animation iteration replaces particle geometry without growing the DOM', () => {
+test('particle animation does not mutate styles after the scene is rendered', () => {
     setWeatherEffect('rain');
     const root = elements.get('st-weather-background');
-    const drop = root.children.find(child => child.className.includes('weather-particle'));
-    const before = { ...drop.style.values };
-    const count = root.children.length;
+    const drops = root.children.filter(child => child.className.includes('weather-particle'));
 
-    drop.listeners.animationiteration();
-
-    assert.equal(root.children.length, count);
-    assert.notDeepEqual(drop.style.values, before);
+    assert.equal(drops.length, 96);
+    assert.ok(drops.every(drop => drop.listeners.animationiteration === undefined));
 });
 
 test('renders a visible SVG channel and its branches', () => {

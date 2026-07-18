@@ -1,4 +1,4 @@
-import { createLightningGeometry, createParticleDescriptor, createWeatherScene } from './weather-scene.js';
+import { createLightningGeometry, createWeatherScene } from './weather-scene.js';
 
 const ROOT_ID = 'st-weather-background';
 const MOBILE_QUERY = '(max-width: 600px)';
@@ -73,15 +73,10 @@ function applyParticleVariables(element, particle, state) {
     }
 }
 
-function renderParticle(particle, state, signal, random, recycle = true) {
+function renderParticle(particle, state) {
     const type = state === 'snow' || state === 'blizzard' ? 'snow' : state === 'hail' ? 'hail' : 'rain';
     const element = createElement(`weather-particle weather-${type} weather-depth-${particle.depth}`);
     applyParticleVariables(element, particle, state);
-    if (recycle) {
-        element.addEventListener('animationiteration', () => {
-            applyParticleVariables(element, createParticleDescriptor(state, random, 0, particle.depth), state);
-        }, { signal });
-    }
     return element;
 }
 
@@ -178,7 +173,7 @@ export function setWeatherEffect(state, { mobileMode = false } = {}) {
     const atmosphere = createElement('weather-atmosphere');
     const glow = createElement('weather-glow');
     const clouds = scene.clouds.map(renderCloud);
-    const particles = scene.particles.map(particle => renderParticle(particle, nextState, controller.signal, random, !reducedMotion));
+    const particles = scene.particles.map(particle => renderParticle(particle, nextState));
     root.replaceChildren(atmosphere, glow, ...clouds, ...particles);
     if (nextState === 'thunderstorm' && !reducedMotion) scheduleLightning(root, controller.signal, random);
 }
