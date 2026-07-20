@@ -3,7 +3,20 @@ import assert from 'node:assert/strict';
 import { createRainRenderer } from '../prototype/rain-canvas/rain-renderer.js';
 
 function createFixture({ reducedMotion = false, documentRef = null } = {}) {
-    const calls = { strokes: 0, transforms: [] };
+    const calls = { cloudPaints: 0, cloudTextures: 0, draws: 0, strokes: 0, transforms: [], wraps: 0 };
+    const gradient = { addColorStop() {} };
+    const cloudContext = {
+        clearRect() {},
+        createLinearGradient() {
+            return gradient;
+        },
+        createRadialGradient() {
+            return gradient;
+        },
+        fillRect() {
+            calls.cloudPaints += 1;
+        },
+    };
     const context = {
         globalAlpha: 1,
         lineCap: 'butt',
@@ -13,6 +26,9 @@ function createFixture({ reducedMotion = false, documentRef = null } = {}) {
             calls.transforms.push(values);
         },
         clearRect() {},
+        drawImage() {
+            calls.draws += 1;
+        },
         beginPath() {},
         moveTo() {},
         lineTo() {},
@@ -37,9 +53,32 @@ function createFixture({ reducedMotion = false, documentRef = null } = {}) {
             this.callbacks.delete(callback);
         },
     };
+    const utils = {
+        clamp(minimum, maximum, value) {
+            const clampValue = input => Math.min(maximum, Math.max(minimum, input));
+            return arguments.length < 3 ? clampValue : clampValue(value);
+        },
+        wrap(minimum, maximum, value) {
+            const range = maximum - minimum;
+            const wrapValue = input => {
+                calls.wraps += 1;
+                return ((input - minimum) % range + range) % range + minimum;
+            };
+            return arguments.length < 3 ? wrapValue : wrapValue(value);
+        },
+    };
     const renderer = createRainRenderer({
         canvas,
+        canvasFactory(width, height) {
+            calls.cloudTextures += 1;
+            return {
+                width,
+                height,
+                getContext: () => cloudContext,
+            };
+        },
         ticker,
+        utils,
         viewport: () => ({ width: 800, height: 600, dpr: 3 }),
         random: () => 0.5,
         reducedMotion,
@@ -73,6 +112,23 @@ test('reduced-motion mode renders one static frame without starting ticker', () 
 
     assert.equal(ticker.callbacks.size, 0);
     assert.ok(calls.strokes > 0);
+    renderer.destroy();
+});
+
+test('renderer caches a cloud texture and reuses it while GSAP advances the scene', () => {
+    const { calls, renderer, ticker } = createFixture();
+    renderer.start();
+
+    assert.equal(calls.cloudTextures, 1);
+    assert.ok(calls.cloudPaints >= 6);
+    assert.ok(calls.draws >= 2);
+
+    const tick = [...ticker.callbacks][0];
+    tick(0, 16.67);
+
+    assert.equal(calls.cloudTextures, 1);
+    assert.ok(calls.draws >= 4);
+    assert.ok(calls.wraps > 0);
     renderer.destroy();
 });
 

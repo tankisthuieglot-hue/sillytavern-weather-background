@@ -1,10 +1,13 @@
-import { gsap } from 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm';
+import { gsap } from './gsap-core.js';
 import { createRainRenderer } from './rain-renderer.js';
 
 const canvas = document.getElementById('rain-canvas');
+const random = gsap.utils.random(0, 1, 0.0001, true);
 const renderer = createRainRenderer({
     canvas,
+    random,
     ticker: gsap.ticker,
+    utils: gsap.utils,
     viewport: () => ({
         width: globalThis.innerWidth,
         height: globalThis.innerHeight,

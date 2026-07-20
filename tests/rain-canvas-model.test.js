@@ -18,6 +18,15 @@ test('rain field retains far, mid, and near depth layers', () => {
     assert.ok(drops.find(drop => drop.layer === 'near').speed > drops.find(drop => drop.layer === 'far').speed);
 });
 
+test('near rain stays a restrained accent instead of dominating the scene', () => {
+    const drops = createRainField({ width: 1920, height: 1080, random: fixedRandom });
+    const nearDrops = drops.filter(drop => drop.layer === 'near');
+
+    assert.ok(nearDrops.length / drops.length <= 0.08);
+    assert.ok(Math.max(...nearDrops.map(drop => drop.opacity)) <= 0.5);
+    assert.ok(Math.max(...nearDrops.map(drop => drop.length)) <= 100);
+});
+
 test('drops recycle above the viewport without changing pool size', () => {
     const drops = [{ layer: 'mid', x: 20, y: 520, length: 40, width: 1, opacity: 0.5, speed: 900, drift: 100 }];
     const result = advanceRainField(drops, 0.1, { width: 320, height: 480, random: fixedRandom });

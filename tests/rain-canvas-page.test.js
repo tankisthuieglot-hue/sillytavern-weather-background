@@ -14,8 +14,10 @@ test('rain demo is a bare one-canvas page wired to GSAP core', async () => {
     assert.match(html, /href=["']\.\/demo\.css["']/);
     assert.match(html, /src=["']\.\/rain-demo\.js["']/);
     assert.doesNotMatch(html, /<(?:button|input|select|textarea)\b/i);
-    assert.match(script, /gsap@3\.13\.0\/\+esm/);
+    assert.match(script, /from\s+["']\.\/gsap-core\.js["']/);
     assert.match(script, /ticker:\s*gsap\.ticker/);
+    assert.match(script, /utils:\s*gsap\.utils/);
+    assert.match(script, /gsap\.utils\.random\(/);
 });
 
 test('rain prototype has no independent animation loop or particle DOM creation', async () => {
@@ -28,4 +30,14 @@ test('rain prototype has no independent animation loop or particle DOM creation'
 
     assert.doesNotMatch(combined, /requestAnimationFrame/);
     assert.doesNotMatch(combined, /createElement\s*\(/);
+});
+
+test('rain demo loads GSAP locally instead of depending on a remote runtime request', async () => {
+    const script = await readFile(new URL('rain-demo.js', demoUrl), 'utf8');
+
+    assert.doesNotMatch(script, /https?:\/\//);
+    assert.match(script, /from\s+["']\.\/gsap-core\.js["']/);
+
+    const gsapSource = await readFile(new URL('gsap-core.js', demoUrl), 'utf8');
+    assert.match(gsapSource, /export\s*\{[^}]*gsap/);
 });

@@ -4,22 +4,22 @@ const PIXELS_PER_PARTICLE = 8500;
 
 const LAYERS = Object.freeze({
     far: Object.freeze({
-        length: [10, 24],
-        width: [0.45, 0.8],
-        opacity: [0.16, 0.32],
-        speed: [500, 850],
+        length: [8, 20],
+        width: [0.4, 0.7],
+        opacity: [0.09, 0.2],
+        speed: [430, 700],
     }),
     mid: Object.freeze({
-        length: [22, 54],
-        width: [0.7, 1.35],
-        opacity: [0.28, 0.52],
-        speed: [850, 1300],
+        length: [18, 45],
+        width: [0.6, 1.1],
+        opacity: [0.18, 0.38],
+        speed: [700, 1100],
     }),
     near: Object.freeze({
-        length: [60, 125],
-        width: [1.2, 2.25],
-        opacity: [0.38, 0.68],
-        speed: [1300, 1900],
+        length: [48, 92],
+        width: [1, 1.75],
+        opacity: [0.28, 0.48],
+        speed: [1100, 1550],
     }),
 });
 
@@ -33,8 +33,8 @@ function between(random, minimum, maximum) {
 
 function layerForIndex(index, count) {
     const position = (index + 0.5) / count;
-    if (position < 0.48) return 'far';
-    if (position < 0.87) return 'mid';
+    if (position < 0.52) return 'far';
+    if (position < 0.93) return 'mid';
     return 'near';
 }
 
