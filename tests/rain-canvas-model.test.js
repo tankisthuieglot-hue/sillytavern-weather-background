@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { advanceRainField, calculateParticleCount, createRainField } from '../prototype/rain-canvas/rain-model.js';
+
+const fixedRandom = () => 0.5;
+
+test('particle count scales with area inside conservative bounds', () => {
+    assert.equal(calculateParticleCount(320, 480), 72);
+    assert.equal(calculateParticleCount(1920, 1080), 244);
+    assert.equal(calculateParticleCount(3840, 2160), 320);
+});
+
+test('rain field retains far, mid, and near depth layers', () => {
+    const drops = createRainField({ width: 1920, height: 1080, random: fixedRandom });
+
+    assert.deepEqual(new Set(drops.map(drop => drop.layer)), new Set(['far', 'mid', 'near']));
+    assert.ok(drops.find(drop => drop.layer === 'near').length > drops.find(drop => drop.layer === 'far').length);
+    assert.ok(drops.find(drop => drop.layer === 'near').speed > drops.find(drop => drop.layer === 'far').speed);
+});
+
+test('drops recycle above the viewport without changing pool size', () => {
+    const drops = [{ layer: 'mid', x: 20, y: 520, length: 40, width: 1, opacity: 0.5, speed: 900, drift: 100 }];
+    const result = advanceRainField(drops, 0.1, { width: 320, height: 480, random: fixedRandom });
+
+    assert.equal(result.length, 1);
+    assert.ok(result[0].y < 0);
+    assert.equal(result[0].layer, 'mid');
+});
