@@ -10,7 +10,7 @@ The first prototype contains only rain. It does not include clouds, lightning, i
 
 ## Files and Runtime
 
-The demo lives under `prototype/rain-canvas/` and consists of one HTML page, one stylesheet, and one JavaScript module. It uses a single full-viewport `<canvas>` and loads GSAP Core from a public CDN for this prototype only. Production dependency packaging will be decided separately when the effect is integrated into the extension.
+The demo lives under `prototype/rain-canvas/` and consists of one HTML page, one stylesheet, and focused JavaScript modules for the particle model, Canvas renderer, and page entry point. It uses a single full-viewport `<canvas>` and loads GSAP Core from a public CDN for this prototype only. Production dependency packaging will be decided separately when the effect is integrated into the extension.
 
 ## Rendering Architecture
 
