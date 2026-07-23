@@ -3,7 +3,17 @@ import assert from 'node:assert/strict';
 import { createRainRenderer } from '../prototype/rain-canvas/rain-renderer.js';
 
 function createFixture({ reducedMotion = false, documentRef = null } = {}) {
-    const calls = { cloudPaints: 0, cloudTextures: 0, draws: 0, strokes: 0, transforms: [], wraps: 0 };
+    const calls = {
+        cloudCurves: 0,
+        cloudFills: 0,
+        cloudPaints: 0,
+        cloudRadials: 0,
+        cloudTextures: 0,
+        draws: 0,
+        strokes: 0,
+        transforms: [],
+        wraps: 0,
+    };
     const gradient = { addColorStop() {} };
     const cloudContext = {
         clearRect() {},
@@ -11,7 +21,18 @@ function createFixture({ reducedMotion = false, documentRef = null } = {}) {
             return gradient;
         },
         createRadialGradient() {
+            calls.cloudRadials += 1;
             return gradient;
+        },
+        beginPath() {},
+        moveTo() {},
+        lineTo() {},
+        bezierCurveTo() {
+            calls.cloudCurves += 1;
+        },
+        closePath() {},
+        fill() {
+            calls.cloudFills += 1;
         },
         fillRect() {
             calls.cloudPaints += 1;
@@ -120,7 +141,10 @@ test('renderer caches a cloud texture and reuses it while GSAP advances the scen
     renderer.start();
 
     assert.equal(calls.cloudTextures, 1);
-    assert.ok(calls.cloudPaints >= 6);
+    assert.ok(calls.cloudPaints >= 1);
+    assert.ok(calls.cloudCurves >= 18);
+    assert.ok(calls.cloudFills >= 3);
+    assert.equal(calls.cloudRadials, 0);
     assert.ok(calls.draws >= 2);
 
     const tick = [...ticker.callbacks][0];

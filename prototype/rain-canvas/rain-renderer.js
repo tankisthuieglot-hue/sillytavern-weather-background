@@ -13,13 +13,51 @@ function defaultCanvasFactory(width, height) {
     return new OffscreenCanvas(width, height);
 }
 
-function paintCloudBlob(context, x, y, radius, opacity) {
-    const gradient = context.createRadialGradient(x, y, radius * 0.08, x, y, radius);
-    gradient.addColorStop(0, `rgb(63 78 88 / ${opacity})`);
-    gradient.addColorStop(0.48, `rgb(47 61 71 / ${opacity * 0.72})`);
-    gradient.addColorStop(1, 'rgb(22 30 37 / 0)');
+function paintCloudFront(context, width, height, random, {
+    baseline,
+    variation,
+    segments,
+    color,
+    opacity,
+}) {
+    const baselineY = height * baseline;
+    const edge = Array.from(
+        { length: segments },
+        () => baselineY + (random() - 0.5) * height * variation,
+    );
+    const segmentWidth = width / segments;
+    const fadeEnd = Math.min(0.96, baseline + variation * 1.35);
+    const gradient = context.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, `rgb(${color} / ${opacity * 0.72})`);
+    gradient.addColorStop(Math.max(0.08, baseline - variation), `rgb(${color} / ${opacity})`);
+    gradient.addColorStop(fadeEnd, `rgb(${color} / 0)`);
     context.fillStyle = gradient;
-    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+
+    context.beginPath();
+    context.moveTo(0, 0);
+    context.lineTo(0, edge[0]);
+
+    for (let index = 0; index < segments; index += 1) {
+        const previousY = edge[(index - 1 + segments) % segments];
+        const currentY = edge[index];
+        const nextY = edge[(index + 1) % segments];
+        const followingY = edge[(index + 2) % segments];
+        const startX = index * segmentWidth;
+        const endX = (index + 1) * segmentWidth;
+
+        context.bezierCurveTo(
+            startX + segmentWidth / 3,
+            currentY + (nextY - previousY) / 6,
+            endX - segmentWidth / 3,
+            nextY - (followingY - currentY) / 6,
+            endX,
+            nextY,
+        );
+    }
+
+    context.lineTo(width, 0);
+    context.closePath();
+    context.fill();
 }
 
 function createCloudTexture(canvasFactory, width, height, random) {
@@ -34,17 +72,27 @@ function createCloudTexture(canvasFactory, width, height, random) {
     context.fillStyle = canopy;
     context.fillRect(0, 0, textureWidth, textureHeight);
 
-    const edgeY = textureHeight * 0.2;
-    const edgeRadius = textureHeight * 0.48;
-    paintCloudBlob(context, 0, edgeY, edgeRadius, 0.36);
-    paintCloudBlob(context, textureWidth, edgeY, edgeRadius, 0.36);
-
-    for (let index = 0; index < 7; index += 1) {
-        const x = textureWidth * (0.08 + random() * 0.84);
-        const y = textureHeight * (0.06 + random() * 0.34);
-        const radius = textureHeight * (0.28 + random() * 0.28);
-        paintCloudBlob(context, x, y, radius, 0.22 + random() * 0.18);
-    }
+    paintCloudFront(context, textureWidth, textureHeight, random, {
+        baseline: 0.26,
+        variation: 0.09,
+        segments: 7,
+        color: '54 68 78',
+        opacity: 0.2,
+    });
+    paintCloudFront(context, textureWidth, textureHeight, random, {
+        baseline: 0.38,
+        variation: 0.14,
+        segments: 9,
+        color: '42 56 66',
+        opacity: 0.24,
+    });
+    paintCloudFront(context, textureWidth, textureHeight, random, {
+        baseline: 0.5,
+        variation: 0.18,
+        segments: 11,
+        color: '31 44 53',
+        opacity: 0.28,
+    });
     return texture;
 }
 
