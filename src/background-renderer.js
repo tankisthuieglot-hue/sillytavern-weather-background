@@ -1,9 +1,10 @@
-import { createLightningGeometry, createWeatherScene } from './weather-scene.js';
+import { createWeatherScene } from './weather-scene.js';
+import { createRainRenderer } from './effects/rain-renderer.js';
+import { gsap } from '../vendor/gsap-core.js';
 
 const ROOT_ID = 'st-weather-background';
 const MOBILE_QUERY = '(max-width: 600px)';
 const MOBILE_HOST_CLASS = 'st-weather-mobile-host';
-const SVG_NS = 'http://www.w3.org/2000/svg';
 let activeSession = null;
 
 function syncBackgroundHost(root, mobileMode) {
@@ -34,6 +35,38 @@ function createElement(className, variables = {}) {
         element.style.setProperty(name, value);
     }
     return element;
+}
+
+function readRootViewport(root) {
+    const bounds = root.getBoundingClientRect?.();
+    return {
+        width: bounds?.width || root.clientWidth || globalThis.innerWidth || 1,
+        height: bounds?.height || root.clientHeight || globalThis.innerHeight || 1,
+        dpr: globalThis.devicePixelRatio || 1,
+    };
+}
+
+function renderCanvasRain(root, controller, reducedMotion, mode) {
+    const atmosphere = createElement('weather-atmosphere');
+    const canvas = document.createElement('canvas');
+    canvas.className = 'weather-rain-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    root.replaceChildren(atmosphere, canvas);
+
+    if (typeof canvas.getContext !== 'function' || typeof globalThis.OffscreenCanvas !== 'function') return;
+
+    const renderer = createRainRenderer({
+        canvas,
+        ticker: gsap.ticker,
+        utils: gsap.utils,
+        viewport: () => readRootViewport(root),
+        random: gsap.utils.random(0, 1, 0.0001, true),
+        mode,
+        reducedMotion,
+        documentRef: document,
+    });
+    renderer.start();
+    controller.signal.addEventListener('abort', () => renderer.destroy(), { once: true });
 }
 
 function renderCloud(cloud) {
@@ -80,74 +113,6 @@ function renderParticle(particle, state) {
     return element;
 }
 
-function pointsToString(points) {
-    return points.map(point => `${point.x},${point.y}`).join(' ');
-}
-
-function createPolyline(className, points) {
-    const line = document.createElementNS(SVG_NS, 'polyline');
-    line.setAttribute('class', className);
-    line.setAttribute('points', pointsToString(points));
-    line.setAttribute('vector-effect', 'non-scaling-stroke');
-    return line;
-}
-
-export function renderLightningSvg(geometry) {
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'weather-bolt');
-    svg.setAttribute('viewBox', '0 0 100 100');
-    svg.setAttribute('preserveAspectRatio', 'none');
-    svg.append(
-        createPolyline('weather-bolt-glow', geometry.main),
-        createPolyline('weather-bolt-main', geometry.main),
-        ...geometry.branches.map(branch => createPolyline('weather-bolt-branch', branch)),
-    );
-    return svg;
-}
-
-function scheduleLightning(root, signal, random) {
-    const liveBolts = new Set();
-    const timers = new Set();
-
-    const schedule = (callback, delay) => {
-        let timer = null;
-        timer = setTimeout(() => {
-            timers.delete(timer);
-            callback();
-        }, delay);
-        timers.add(timer);
-        return timer;
-    };
-
-    const showBolt = geometry => {
-        const svg = renderLightningSvg(geometry);
-        liveBolts.add(svg);
-        root.append(svg);
-        schedule(() => {
-            liveBolts.delete(svg);
-            svg.remove();
-        }, 680);
-    };
-
-    const strike = () => {
-        if (signal.aborted || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-        const geometry = createLightningGeometry(random);
-        showBolt(geometry);
-        if (random() < 0.24) {
-            schedule(() => !signal.aborted && showBolt(geometry), 120 + random() * 110);
-        }
-        schedule(strike, 4000 + random() * 11000);
-    };
-
-    schedule(strike, 1800 + random() * 3800);
-    signal.addEventListener('abort', () => {
-        for (const timer of timers) clearTimeout(timer);
-        timers.clear();
-        for (const bolt of liveBolts) bolt.remove();
-        liveBolts.clear();
-    }, { once: true });
-}
-
 export function setWeatherEffect(state, { mobileMode = false } = {}) {
     activeSession?.abort();
     const controller = new AbortController();
@@ -161,9 +126,15 @@ export function setWeatherEffect(state, { mobileMode = false } = {}) {
         return;
     }
 
-    const random = Math.random;
     const mobileViewport = globalThis.matchMedia?.(MOBILE_QUERY).matches ?? false;
     const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const random = Math.random;
+
+    if (nextState === 'rain' || nextState === 'thunderstorm') {
+        renderCanvasRain(root, controller, reducedMotion, nextState);
+        return;
+    }
+
     const density = reducedMotion ? 0.25 : mobileMode ? 0.4 : mobileViewport ? 0.55 : 1;
     const scene = createWeatherScene(nextState, { random, density });
     const lighting = scene.lighting ?? { x: 78, y: 12, rayAngle: -8 };
@@ -175,5 +146,4 @@ export function setWeatherEffect(state, { mobileMode = false } = {}) {
     const clouds = scene.clouds.map(renderCloud);
     const particles = scene.particles.map(particle => renderParticle(particle, nextState));
     root.replaceChildren(atmosphere, glow, ...clouds, ...particles);
-    if (nextState === 'thunderstorm' && !reducedMotion) scheduleLightning(root, controller.signal, random);
 }

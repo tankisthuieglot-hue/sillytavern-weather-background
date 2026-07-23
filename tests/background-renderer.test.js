@@ -103,7 +103,7 @@ globalThis.document = {
         return elements.get(id) ?? null;
     },
 };
-const { renderLightningSvg, setWeatherEffect } = await import('../src/background-renderer.js');
+const { setWeatherEffect } = await import('../src/background-renderer.js');
 
 test('creates one background root and changes its weather state', () => {
     setWeatherEffect('rain');
@@ -117,37 +117,24 @@ test('creates one background root and changes its weather state', () => {
     assert.equal(elements.size, 1);
 });
 
-test('renders individual drops and cloud masses for rain', () => {
+test('renders the approved canvas rain without old DOM drops or clouds', () => {
     setWeatherEffect('rain');
     const root = elements.get('st-weather-background');
     const drops = root.children.filter(child => child.className.includes('weather-particle'));
     const clouds = root.children.filter(child => child.className.includes('weather-cloud'));
+    const canvases = root.children.filter(child => child.className.includes('weather-rain-canvas'));
 
-    assert.equal(drops.length, 96);
-    assert.equal(clouds.length, 5);
-    assert.ok(new Set(drops.map(drop => drop.style.values['--length'])).size > 20);
-    assert.ok(drops.every(drop => '--angle' in drop.style.values));
+    assert.equal(canvases.length, 1);
+    assert.equal(drops.length, 0);
+    assert.equal(clouds.length, 0);
 });
 
-test('particle animation does not mutate styles after the scene is rendered', () => {
+test('rain does not create legacy animated DOM particles', () => {
     setWeatherEffect('rain');
     const root = elements.get('st-weather-background');
     const drops = root.children.filter(child => child.className.includes('weather-particle'));
 
-    assert.equal(drops.length, 96);
-    assert.ok(drops.every(drop => drop.listeners.animationiteration === undefined));
-});
-
-test('renders a visible SVG channel and its branches', () => {
-    const svg = renderLightningSvg({
-        main: [{ x: 20, y: 0 }, { x: 45, y: 70 }],
-        branches: [[{ x: 30, y: 30 }, { x: 20, y: 44 }, { x: 16, y: 52 }]],
-        targetY: 70,
-    });
-
-    assert.equal(svg.tagName, 'svg');
-    assert.equal(svg.children.length, 3);
-    assert.match(svg.children[1].attributes.points, /20,0 45,70/);
+    assert.equal(drops.length, 0);
 });
 
 test('sunny weather places its light direction on the root', () => {
@@ -159,18 +146,16 @@ test('sunny weather places its light direction on the root', () => {
     assert.match(root.style.values['--ray-angle'], /deg$/);
 });
 
-test('uses reduced scene density on phone-sized viewports', () => {
+test('uses the same single rain canvas on phone-sized viewports', () => {
     const originalMatchMedia = globalThis.matchMedia;
     globalThis.matchMedia = query => ({ matches: query === '(max-width: 600px)' });
 
     try {
         setWeatherEffect('rain');
         const root = elements.get('st-weather-background');
-        const drops = root.children.filter(child => child.className.includes('weather-particle'));
-        const clouds = root.children.filter(child => child.className.includes('weather-cloud'));
+        const canvases = root.children.filter(child => child.className.includes('weather-rain-canvas'));
 
-        assert.equal(drops.length, 53);
-        assert.equal(clouds.length, 3);
+        assert.equal(canvases.length, 1);
     } finally {
         globalThis.matchMedia = originalMatchMedia;
     }
@@ -199,14 +184,12 @@ test('manual mobile mode hosts the optimized scene in the shell', () => {
     try {
         setWeatherEffect('rain', { mobileMode: true });
         const root = elements.get('st-weather-background');
-        const drops = root.children.filter(child => child.className.includes('weather-particle'));
-        const clouds = root.children.filter(child => child.className.includes('weather-cloud'));
+        const canvases = root.children.filter(child => child.className.includes('weather-rain-canvas'));
 
         assert.equal(root.parentElement, sheld);
         assert.equal(sheld.classList.contains('st-weather-mobile-host'), true);
         assert.equal(chat.classList.contains('st-weather-mobile-host'), false);
-        assert.equal(drops.length, 38);
-        assert.equal(clouds.length, 3);
+        assert.equal(canvases.length, 1);
     } finally {
         globalThis.matchMedia = originalMatchMedia;
     }
@@ -244,12 +227,15 @@ test('manual mobile host paints weather under the translucent chat', async () =>
     assert.match(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*#chat\s*\{[^}]*backdrop-filter:\s*none\s*!important/s);
 });
 
-test('lightning owns all timers through one abort listener', async () => {
+test('thunderstorm uses the canvas rain mode instead of legacy SVG lightning', async () => {
     const source = await readFile(new URL('../src/background-renderer.js', import.meta.url), 'utf8');
-    const abortListeners = source.match(/signal\.addEventListener\('abort'/g) ?? [];
 
-    assert.equal(abortListeners.length, 1);
-    assert.match(source, /const timers = new Set\(\);/);
+    setWeatherEffect('thunderstorm');
+    const root = elements.get('st-weather-background');
+
+    assert.equal(root.children.filter(child => child.className.includes('weather-rain-canvas')).length, 1);
+    assert.match(source, /renderCanvasRain\(root,\s*controller,\s*reducedMotion,\s*nextState\)/);
+    assert.doesNotMatch(source, /createElementNS|weather-bolt/);
 });
 
 test('particle variables avoid CSS typed multiplication for older mobile browsers', async () => {
@@ -263,17 +249,16 @@ test('particle variables avoid CSS typed multiplication for older mobile browser
     assert.doesNotMatch(stylesheet, /calc\(var\(--(?:drift|spin)\)\s*\*/);
 });
 
-test('reduced-motion mode creates a sparse static scene without recycling', () => {
+test('reduced-motion mode retains one static rain canvas', () => {
     const originalMatchMedia = globalThis.matchMedia;
     globalThis.matchMedia = query => ({ matches: query === '(prefers-reduced-motion: reduce)' });
 
     try {
         setWeatherEffect('rain');
         const root = elements.get('st-weather-background');
-        const drops = root.children.filter(child => child.className.includes('weather-particle'));
+        const canvases = root.children.filter(child => child.className.includes('weather-rain-canvas'));
 
-        assert.equal(drops.length, 24);
-        assert.ok(drops.every(drop => drop.listeners.animationiteration === undefined));
+        assert.equal(canvases.length, 1);
     } finally {
         globalThis.matchMedia = originalMatchMedia;
     }

@@ -32,6 +32,16 @@
 
 .weather-atmosphere { z-index: 0; transition: background 1s ease; }
 
+.weather-rain-canvas {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
 #st-weather-background[data-weather="rain"] .weather-atmosphere {
     background: linear-gradient(180deg, rgb(12 23 36 / .42), rgb(44 65 84 / .16) 55%, rgb(8 16 25 / .25));
 }
@@ -112,16 +122,6 @@
     will-change: transform;
 }
 
-.weather-rain {
-    width: var(--particle-width);
-    height: var(--length);
-    border-radius: 999px;
-    background: linear-gradient(180deg, transparent, rgb(200 225 244 / .18) 18%, rgb(220 240 255 / .9));
-    box-shadow: 0 0 4px rgb(167 207 235 / .2);
-    transform: rotate(var(--angle));
-    animation: weather-rain-fall var(--duration) var(--delay) linear infinite;
-}
-
 .weather-depth-far { z-index: 3; filter: blur(.45px); }
 .weather-depth-mid { z-index: 5; }
 .weather-depth-near { z-index: 7; filter: blur(.8px); }
@@ -154,28 +154,6 @@
     animation: weather-hail-chip var(--duration) var(--delay) linear infinite;
 }
 
-.weather-bolt {
-    position: absolute;
-    z-index: 12;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    opacity: 0;
-    mix-blend-mode: screen;
-    animation: weather-bolt-life .68s ease-out forwards;
-}
-.weather-bolt-glow,
-.weather-bolt-main,
-.weather-bolt-branch { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.weather-bolt-glow { stroke: rgb(158 202 255 / .48); stroke-width: 1.15; filter: blur(3.5px); }
-.weather-bolt-main { stroke: rgb(238 247 255 / .98); stroke-width: .2; filter: drop-shadow(0 0 2px rgb(201 226 255 / .95)); }
-.weather-bolt-branch { stroke: rgb(214 232 255 / .76); stroke-width: .1; filter: drop-shadow(0 0 1.5px rgb(176 211 255 / .7)); }
-
-@keyframes weather-rain-fall {
-    from { transform: translate3d(0, -18vh, 0) rotate(var(--angle)); }
-    to { transform: translate3d(var(--drift), 132vh, 0) rotate(var(--angle)); }
-}
 @keyframes weather-snow-fall {
     0% { transform: translate3d(0, -12vh, 0) rotate(0deg); }
     45% { transform: translate3d(var(--drift-mid), 57vh, 0) rotate(var(--spin)); }
@@ -198,13 +176,6 @@
 @keyframes weather-cloud-drift {
     from { transform: translate3d(-22vw, 0, 0) scale(1.08); }
     to { transform: translate3d(132vw, 3vh, 0) scale(1.16); }
-}
-@keyframes weather-bolt-life {
-    0%, 7% { opacity: 0; }
-    10%, 24% { opacity: 1; }
-    29%, 39% { opacity: .13; }
-    44%, 57% { opacity: .78; }
-    100% { opacity: 0; }
 }
 @keyframes weather-sun-breathe {
     from { transform: scale(1); opacity: .78; }
@@ -238,7 +209,6 @@
 @media (prefers-reduced-motion: reduce) {
     .weather-cloud,
     .weather-particle,
-    .weather-bolt,
     .weather-glow { animation: none !important; }
     .weather-particle { top: calc(var(--y) + 35vh); }
 }

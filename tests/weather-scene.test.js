@@ -3,15 +3,11 @@ import assert from 'node:assert/strict';
 
 import { createLightningGeometry, createParticleDescriptor, createWeatherScene } from '../src/weather-scene.js';
 
-test('rain scene contains varied drops across three depth layers', () => {
+test('legacy DOM scene no longer creates rain particles or clouds', () => {
     const scene = createWeatherScene('rain', 9734);
 
-    assert.equal(scene.particles.length, 96);
-    assert.deepEqual(new Set(scene.particles.map(item => item.depth)), new Set(['far', 'mid', 'near']));
-    assert.ok(new Set(scene.particles.map(item => item.length)).size > 20);
-    assert.ok(new Set(scene.particles.map(item => item.duration)).size > 20);
-    assert.ok(new Set(scene.particles.map(item => item.x)).size > 70);
-    assert.equal(scene.clouds.length, 5);
+    assert.equal(scene.particles.length, 0);
+    assert.equal(scene.clouds.length, 0);
 });
 
 test('weather scene generation is stable for the same seed', () => {
@@ -67,12 +63,12 @@ test('sunny scene has directional light and restrained clouds', () => {
 });
 
 test('mobile density lowers DOM counts while retaining all depth layers', () => {
-    const desktop = createWeatherScene('rain', { seed: 9734, density: 1 });
-    const mobile = createWeatherScene('rain', { seed: 9734, density: 0.55 });
+    const desktop = createWeatherScene('snow', { seed: 9734, density: 1 });
+    const mobile = createWeatherScene('snow', { seed: 9734, density: 0.55 });
 
-    assert.equal(desktop.particles.length, 96);
-    assert.equal(desktop.clouds.length, 5);
-    assert.equal(mobile.particles.length, 53);
+    assert.equal(desktop.particles.length, 82);
+    assert.equal(desktop.clouds.length, 4);
+    assert.equal(mobile.particles.length, 45);
     assert.equal(mobile.clouds.length, 3);
     assert.deepEqual(new Set(mobile.particles.map(item => item.depth)), new Set(['far', 'mid', 'near']));
 });

@@ -38,41 +38,45 @@ function layerForIndex(index, count) {
     return 'near';
 }
 
-function resetDrop(drop, { width, height, random, initial }) {
+function resetDrop(drop, { width, height, random, initial, mode }) {
     const layer = LAYERS[drop.layer];
+    const storm = mode === 'thunderstorm';
+    const speedScale = storm ? 1.38 : 1;
+    const lengthScale = storm ? 1.12 : 1;
     drop.x = between(random, width * -0.08, width * 1.08);
-    drop.length = between(random, ...layer.length);
+    drop.length = between(random, ...layer.length) * lengthScale;
     drop.width = between(random, ...layer.width);
     drop.opacity = between(random, ...layer.opacity);
-    drop.speed = between(random, ...layer.speed);
-    drop.drift = drop.speed * between(random, 0.12, 0.2);
+    drop.speed = between(random, ...layer.speed) * speedScale;
+    drop.drift = drop.speed * between(random, storm ? 0.22 : 0.12, storm ? 0.32 : 0.2);
     drop.y = initial
         ? between(random, -height, height)
         : -drop.length - between(random, 12, height * 0.35 + 12);
     return drop;
 }
 
-export function calculateParticleCount(width, height) {
+export function calculateParticleCount(width, height, mode = 'rain') {
     const area = Math.max(0, Number(width)) * Math.max(0, Number(height));
-    return clamp(Math.round(area / PIXELS_PER_PARTICLE), MIN_PARTICLES, MAX_PARTICLES);
+    const intensity = mode === 'thunderstorm' ? 1.12 : 1;
+    return clamp(Math.round(area / PIXELS_PER_PARTICLE * intensity), MIN_PARTICLES, MAX_PARTICLES);
 }
 
-export function createRainField({ width, height, random = Math.random }) {
-    const count = calculateParticleCount(width, height);
+export function createRainField({ width, height, random = Math.random, mode = 'rain' }) {
+    const count = calculateParticleCount(width, height, mode);
     return Array.from({ length: count }, (_, index) => resetDrop(
         { layer: layerForIndex(index, count) },
-        { width, height, random, initial: true },
+        { width, height, random, initial: true, mode },
     ));
 }
 
-export function advanceRainField(drops, deltaSeconds, { width, height, random = Math.random }) {
+export function advanceRainField(drops, deltaSeconds, { width, height, random = Math.random, mode = 'rain' }) {
     const elapsed = Math.max(0, Number(deltaSeconds) || 0);
     for (const drop of drops) {
         drop.x += drop.drift * elapsed;
         drop.y += drop.speed * elapsed;
 
         if (drop.y - drop.length > height + 24) {
-            resetDrop(drop, { width, height, random, initial: false });
+            resetDrop(drop, { width, height, random, initial: false, mode });
         } else if (drop.x > width + drop.length) {
             drop.x = -drop.length;
         }

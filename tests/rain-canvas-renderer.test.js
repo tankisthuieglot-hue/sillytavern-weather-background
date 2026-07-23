@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRainRenderer } from '../prototype/rain-canvas/rain-renderer.js';
+import { createRainRenderer } from '../src/effects/rain-renderer.js';
 
-function createFixture({ reducedMotion = false, documentRef = null } = {}) {
+function createFixture({ reducedMotion = false, documentRef = null, mode = 'rain' } = {}) {
     const calls = {
         cloudCurves: 0,
         cloudFills: 0,
@@ -10,6 +10,7 @@ function createFixture({ reducedMotion = false, documentRef = null } = {}) {
         cloudRadials: 0,
         cloudTextures: 0,
         draws: 0,
+        flashes: 0,
         strokes: 0,
         transforms: [],
         wraps: 0,
@@ -47,6 +48,9 @@ function createFixture({ reducedMotion = false, documentRef = null } = {}) {
             calls.transforms.push(values);
         },
         clearRect() {},
+        fillRect() {
+            calls.flashes += 1;
+        },
         drawImage() {
             calls.draws += 1;
         },
@@ -102,6 +106,7 @@ function createFixture({ reducedMotion = false, documentRef = null } = {}) {
         utils,
         viewport: () => ({ width: 800, height: 600, dpr: 3 }),
         random: () => 0.5,
+        mode,
         reducedMotion,
         documentRef,
     });
@@ -153,6 +158,17 @@ test('renderer caches a cloud texture and reuses it while GSAP advances the scen
     assert.equal(calls.cloudTextures, 1);
     assert.ok(calls.draws >= 4);
     assert.ok(calls.wraps > 0);
+    renderer.destroy();
+});
+
+test('thunderstorm renders an in-scene canvas strike after its storm delay', () => {
+    const { calls, renderer, ticker } = createFixture({ mode: 'thunderstorm' });
+    renderer.start();
+    const tick = [...ticker.callbacks][0];
+
+    for (let index = 0; index < 100; index += 1) tick(index, 50);
+
+    assert.ok(calls.flashes > 0);
     renderer.destroy();
 });
 

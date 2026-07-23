@@ -1,11 +1,15 @@
-import { gsap } from './gsap-core.js';
-import { createRainRenderer } from './rain-renderer.js';
+import { gsap } from '../../vendor/gsap-core.js';
+import { createRainRenderer } from '../../src/effects/rain-renderer.js';
 
 const canvas = document.getElementById('rain-canvas');
+const mode = new URLSearchParams(globalThis.location.search).get('mode') === 'thunderstorm'
+    ? 'thunderstorm'
+    : 'rain';
 const random = gsap.utils.random(0, 1, 0.0001, true);
 const renderer = createRainRenderer({
     canvas,
     random,
+    mode,
     ticker: gsap.ticker,
     utils: gsap.utils,
     viewport: () => ({

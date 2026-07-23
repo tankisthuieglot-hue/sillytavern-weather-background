@@ -60,15 +60,16 @@ function paintCloudFront(context, width, height, random, {
     context.fill();
 }
 
-function createCloudTexture(canvasFactory, width, height, random) {
+function createCloudTexture(canvasFactory, width, height, random, mode) {
+    const storm = mode === 'thunderstorm';
     const textureWidth = Math.max(480, Math.ceil(width * 1.35));
     const textureHeight = Math.max(220, Math.ceil(height * 0.62));
     const texture = canvasFactory(textureWidth, textureHeight);
     const context = texture.getContext('2d');
     const canopy = context.createLinearGradient(0, 0, 0, textureHeight);
-    canopy.addColorStop(0, 'rgb(37 50 60 / 0.5)');
-    canopy.addColorStop(0.46, 'rgb(26 37 45 / 0.3)');
-    canopy.addColorStop(1, 'rgb(15 23 29 / 0)');
+    canopy.addColorStop(0, storm ? 'rgb(18 27 36 / 0.72)' : 'rgb(37 50 60 / 0.5)');
+    canopy.addColorStop(0.46, storm ? 'rgb(22 31 41 / 0.48)' : 'rgb(26 37 45 / 0.3)');
+    canopy.addColorStop(1, storm ? 'rgb(8 14 21 / 0)' : 'rgb(15 23 29 / 0)');
     context.fillStyle = canopy;
     context.fillRect(0, 0, textureWidth, textureHeight);
 
@@ -76,24 +77,95 @@ function createCloudTexture(canvasFactory, width, height, random) {
         baseline: 0.26,
         variation: 0.09,
         segments: 7,
-        color: '54 68 78',
-        opacity: 0.2,
+        color: storm ? '35 46 58' : '54 68 78',
+        opacity: storm ? 0.3 : 0.2,
     });
     paintCloudFront(context, textureWidth, textureHeight, random, {
         baseline: 0.38,
         variation: 0.14,
         segments: 9,
-        color: '42 56 66',
-        opacity: 0.24,
+        color: storm ? '25 36 48' : '42 56 66',
+        opacity: storm ? 0.34 : 0.24,
     });
     paintCloudFront(context, textureWidth, textureHeight, random, {
         baseline: 0.5,
         variation: 0.18,
         segments: 11,
-        color: '31 44 53',
-        opacity: 0.28,
+        color: storm ? '15 25 36' : '31 44 53',
+        opacity: storm ? 0.4 : 0.28,
     });
     return texture;
+}
+
+function createLightningStrike(width, height, random) {
+    const start = { x: width * (0.18 + random() * 0.64), y: -12 };
+    const target = {
+        x: width * (0.08 + random() * 0.84),
+        y: height * (0.58 + random() * 0.34),
+    };
+    const segmentCount = 11 + Math.floor(random() * 5);
+    const main = Array.from({ length: segmentCount + 1 }, (_, index) => {
+        const progress = index / segmentCount;
+        const taper = Math.sin(progress * Math.PI);
+        return {
+            x: start.x + (target.x - start.x) * progress + (random() - 0.5) * width * 0.055 * taper,
+            y: start.y + (target.y - start.y) * progress,
+        };
+    });
+    const branches = Array.from({ length: 2 + Math.floor(random() * 3) }, () => {
+        const originIndex = 3 + Math.floor(random() * Math.max(1, segmentCount - 6));
+        const origin = main[originIndex];
+        const direction = random() < 0.5 ? -1 : 1;
+        const reach = width * (0.035 + random() * 0.06);
+        return [
+            origin,
+            {
+                x: origin.x + direction * reach * 0.45,
+                y: origin.y + height * (0.025 + random() * 0.025),
+            },
+            {
+                x: origin.x + direction * reach,
+                y: origin.y + height * (0.07 + random() * 0.05),
+            },
+        ];
+    });
+    return { main, branches, elapsed: 0, duration: 0.58 };
+}
+
+function strokePolyline(context, points) {
+    context.beginPath();
+    context.moveTo(points[0].x, points[0].y);
+    for (let index = 1; index < points.length; index += 1) {
+        context.lineTo(points[index].x, points[index].y);
+    }
+    context.stroke();
+}
+
+function drawLightning(context, strike, width, height) {
+    const progress = strike.elapsed / strike.duration;
+    const life = Math.max(0, 1 - progress);
+    const intensity = progress < 0.1 ? 1 : progress < 0.2 ? 0.12 : progress < 0.36 ? 0.78 : life * 0.42;
+
+    context.globalAlpha = intensity * 0.085;
+    context.fillStyle = 'rgb(177 208 239)';
+    context.fillRect(0, 0, width, height);
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+
+    context.globalAlpha = intensity * 0.24;
+    context.strokeStyle = 'rgb(126 174 224)';
+    context.lineWidth = 5.2;
+    strokePolyline(context, strike.main);
+
+    context.globalAlpha = intensity;
+    context.strokeStyle = 'rgb(231 244 255)';
+    context.lineWidth = 1.15;
+    strokePolyline(context, strike.main);
+
+    context.globalAlpha = intensity * 0.7;
+    context.strokeStyle = 'rgb(193 222 250)';
+    context.lineWidth = 0.72;
+    for (const branch of strike.branches) strokePolyline(context, branch);
 }
 
 function drawStreak(context, drop, widthScale, opacityScale) {
@@ -116,6 +188,7 @@ export function createRainRenderer({
     utils,
     viewport,
     random = Math.random,
+    mode = 'rain',
     reducedMotion = false,
     documentRef = globalThis.document ?? null,
 }) {
@@ -128,6 +201,8 @@ export function createRainRenderer({
     let drops = [];
     let cloudTexture = null;
     let cloudOffset = 0;
+    let lightning = null;
+    let lightningDelay = 2.5 + random() * 3.5;
     let wrapCloudOffset = value => value;
     let width = 1;
     let height = 1;
@@ -144,6 +219,7 @@ export function createRainRenderer({
             context.drawImage(cloudTexture, -cloudOffset, cloudY);
             context.drawImage(cloudTexture, cloudTexture.width - cloudOffset, cloudY);
         }
+        if (lightning) drawLightning(context, lightning, width, height);
         context.lineCap = 'round';
         let activeLayer = null;
 
@@ -162,7 +238,18 @@ export function createRainRenderer({
     const tick = (_time, deltaTime = 16.67) => {
         const deltaSeconds = clampDelta(deltaTime / 1000);
         cloudOffset = wrapCloudOffset(cloudOffset + CLOUD_DRIFT_PER_SECOND * deltaSeconds);
-        advanceRainField(drops, deltaSeconds, { width, height, random });
+        advanceRainField(drops, deltaSeconds, { width, height, random, mode });
+        if (mode === 'thunderstorm') {
+            lightningDelay -= deltaSeconds;
+            if (lightningDelay <= 0 && !lightning) {
+                lightning = createLightningStrike(width, height, random);
+                lightningDelay = 4 + random() * 8;
+            }
+            if (lightning) {
+                lightning.elapsed += deltaSeconds;
+                if (lightning.elapsed >= lightning.duration) lightning = null;
+            }
+        }
         render();
     };
 
@@ -187,10 +274,10 @@ export function createRainRenderer({
         canvas.width = Math.round(width * pixelRatio);
         canvas.height = Math.round(height * pixelRatio);
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        cloudTexture = createCloudTexture(canvasFactory, width, height, random);
+        cloudTexture = createCloudTexture(canvasFactory, width, height, random, mode);
         cloudOffset = 0;
         wrapCloudOffset = utils.wrap(0, cloudTexture.width);
-        drops = createRainField({ width, height, random });
+        drops = createRainField({ width, height, random, mode });
         render();
     };
 
