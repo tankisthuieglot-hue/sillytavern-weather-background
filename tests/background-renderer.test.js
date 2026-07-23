@@ -148,13 +148,20 @@ test('snow and blizzard use the approved canvas renderer without legacy DOM flak
     }
 });
 
-test('sunny weather places its light direction on the root', () => {
-    setWeatherEffect('sunny');
-    const root = elements.get('st-weather-background');
+test('cloudy sunny and hail use canvas renderers without legacy DOM effects', () => {
+    for (const [mode, canvasClass] of [
+        ['cloudy', 'weather-sky-canvas'],
+        ['sunny', 'weather-sky-canvas'],
+        ['hail', 'weather-hail-canvas'],
+    ]) {
+        setWeatherEffect(mode);
+        const root = elements.get('st-weather-background');
 
-    assert.match(root.style.values['--sun-x'], /%$/);
-    assert.match(root.style.values['--sun-y'], /%$/);
-    assert.match(root.style.values['--ray-angle'], /deg$/);
+        assert.equal(root.children.filter(child => child.className.includes(canvasClass)).length, 1);
+        assert.equal(root.children.filter(child => child.className.includes('weather-particle')).length, 0);
+        assert.equal(root.children.filter(child => child.className.includes('weather-cloud')).length, 0);
+        assert.equal(root.children.filter(child => child.className.includes('weather-glow')).length, 0);
+    }
 });
 
 test('uses the same single rain canvas on phone-sized viewports', () => {
@@ -233,7 +240,6 @@ test('manual mobile host paints weather under the translucent chat', async () =>
     assert.match(stylesheet, /#sheld\.st-weather-mobile-host\s*\{[^}]*isolation:\s*isolate/s);
     assert.match(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*#st-weather-background\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*0/s);
     assert.doesNotMatch(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*:not\(#st-weather-background\)/s);
-    assert.match(stylesheet, /#sheld\.st-weather-mobile-host[^{]*\.weather-particle\s*\{[^}]*box-shadow:\s*none/s);
     assert.match(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*#chat\s*\{[^}]*background-color:\s*color-mix\(in srgb,\s*var\(--SmartThemeChatTintColor\)\s*72%,\s*transparent\)\s*!important/s);
     assert.match(stylesheet, /#sheld\.st-weather-mobile-host\s*>\s*#chat\s*\{[^}]*backdrop-filter:\s*none\s*!important/s);
 });
@@ -247,17 +253,6 @@ test('thunderstorm uses the canvas rain mode instead of legacy SVG lightning', a
     assert.equal(root.children.filter(child => child.className.includes('weather-rain-canvas')).length, 1);
     assert.match(source, /renderCanvasRain\(root,\s*controller,\s*reducedMotion,\s*nextState\)/);
     assert.doesNotMatch(source, /createElementNS|weather-bolt/);
-});
-
-test('particle variables avoid CSS typed multiplication for older mobile browsers', async () => {
-    setWeatherEffect('hail');
-    const root = elements.get('st-weather-background');
-    const pellet = root.children.find(child => child.className.includes('weather-particle'));
-    const stylesheet = await readFile(new URL('../style.css', import.meta.url), 'utf8');
-
-    assert.match(pellet.style.values['--drift-mid'], /px$/);
-    assert.match(pellet.style.values['--spin-end'], /deg$/);
-    assert.doesNotMatch(stylesheet, /calc\(var\(--(?:drift|spin)\)\s*\*/);
 });
 
 test('reduced-motion mode retains one static rain canvas', () => {
