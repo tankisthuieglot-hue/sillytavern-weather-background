@@ -36,7 +36,7 @@ test('blizzard has denser faster snow than the calm snow mode', () => {
 });
 
 test('snow renderer uses one GSAP ticker callback and caps DPR', () => {
-    const calls = { arcs: 0, cloudCurves: 0, draws: 0, strokes: 0, transforms: [], windCurves: 0 };
+    const calls = { arcs: 0, cloudCurves: 0, draws: 0, strokes: 0, transforms: [] };
     const gradient = { addColorStop() {} };
     const cloudContext = {
         fillStyle: '',
@@ -72,9 +72,7 @@ test('snow renderer uses one GSAP ticker callback and caps DPR', () => {
         fill() {},
         moveTo() {},
         lineTo() {},
-        bezierCurveTo() {
-            calls.windCurves += 1;
-        },
+        bezierCurveTo() {},
         stroke() {
             calls.strokes += 1;
         },
@@ -128,7 +126,6 @@ test('snow renderer uses one GSAP ticker callback and caps DPR', () => {
         documentRef: null,
     });
     blizzardRenderer.start();
-    assert.ok(calls.windCurves >= 8);
     blizzardRenderer.destroy();
 });
 
@@ -147,4 +144,6 @@ test('snow demo is a bare local canvas without particle DOM or its own RAF', asy
     assert.match(demo, /\.\.\/\.\.\/vendor\/gsap-core\.js/);
     assert.match(demo, /mode:\s*mode|^\s*mode,\s*$/m);
     assert.doesNotMatch(source, /requestAnimationFrame|createElement\s*\(/);
+    assert.doesNotMatch(renderer, /WindStreams|length:\s*90\s*\+/);
+    assert.match(renderer, /Math\.min\(8,\s*2\.5\s*\+\s*flake\.radius\s*\*\s*2\.2\)/);
 });

@@ -84,49 +84,6 @@ function createCloudTexture(canvasFactory, width, height, random, mode) {
     return texture;
 }
 
-function createWindStreams(width, height, random) {
-    const count = Math.max(8, Math.min(13, Math.round(width / 150)));
-    return Array.from({ length: count }, () => ({
-        x: random() * width,
-        y: random() * height,
-        length: 90 + random() * 190,
-        speed: 190 + random() * 170,
-        curve: (random() - 0.5) * 18,
-        opacity: 0.025 + random() * 0.045,
-        width: 0.45 + random() * 0.75,
-    }));
-}
-
-function advanceWindStreams(streams, deltaSeconds, width, height, random) {
-    for (const stream of streams) {
-        stream.x -= stream.speed * deltaSeconds;
-        if (stream.x + stream.length < -20) {
-            stream.x = width + random() * width * 0.25;
-            stream.y = random() * height;
-        }
-    }
-}
-
-function drawWindStreams(context, streams) {
-    context.strokeStyle = 'rgb(211 230 240)';
-    context.lineCap = 'round';
-    for (const stream of streams) {
-        context.globalAlpha = stream.opacity;
-        context.lineWidth = stream.width;
-        context.beginPath();
-        context.moveTo(stream.x, stream.y);
-        context.bezierCurveTo(
-            stream.x - stream.length * 0.33,
-            stream.y - stream.curve * 0.25,
-            stream.x - stream.length * 0.72,
-            stream.y + stream.curve,
-            stream.x - stream.length,
-            stream.y + stream.curve * 0.4,
-        );
-        context.stroke();
-    }
-}
-
 function drawRoundFlake(context, flake) {
     context.globalAlpha = flake.opacity;
     context.beginPath();
@@ -154,7 +111,7 @@ function drawBlizzardFlake(context, flake) {
         drawCrystalFlake(context, flake);
         return;
     }
-    const trail = 4 + flake.radius * 5.5;
+    const trail = Math.min(8, 2.5 + flake.radius * 2.2);
     context.globalAlpha = flake.opacity * 0.82;
     context.lineWidth = Math.max(0.5, flake.radius * 0.42);
     context.beginPath();
@@ -184,7 +141,6 @@ export function createSnowRenderer({
     let cloudTexture = null;
     let cloudOffset = 0;
     let wrapCloudOffset = value => value;
-    let windStreams = [];
     let width = 1;
     let height = 1;
     let elapsedTime = 0;
@@ -201,7 +157,6 @@ export function createSnowRenderer({
             context.drawImage(cloudTexture, -cloudOffset, cloudY);
             context.drawImage(cloudTexture, cloudTexture.width - cloudOffset, cloudY);
         }
-        if (mode === 'blizzard' && !reducedMotion) drawWindStreams(context, windStreams);
         context.fillStyle = 'rgb(225 237 245)';
         context.strokeStyle = 'rgb(230 242 249)';
         context.lineCap = 'round';
@@ -221,7 +176,6 @@ export function createSnowRenderer({
             ? -142 + Math.sin(elapsedTime * 0.22) * 28 + Math.sin(elapsedTime * 0.047) * 16
             : Math.sin(elapsedTime * 0.105) * 5.5 + Math.sin(elapsedTime * 0.031) * 3.5;
         cloudOffset = wrapCloudOffset(cloudOffset + CLOUD_SPEED[mode] * deltaSeconds);
-        if (mode === 'blizzard') advanceWindStreams(windStreams, deltaSeconds, width, height, random);
         advanceSnowField(flakes, deltaSeconds, { width, height, wind, mode, random });
         render();
     };
@@ -249,7 +203,6 @@ export function createSnowRenderer({
         cloudTexture = createCloudTexture(canvasFactory, width, height, random, mode);
         cloudOffset = 0;
         wrapCloudOffset = utils.wrap(0, cloudTexture.width);
-        windStreams = mode === 'blizzard' ? createWindStreams(width, height, random) : [];
         flakes = createSnowField({ width, height, random, mode });
         render();
     };
