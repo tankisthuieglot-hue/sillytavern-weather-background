@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 
 import { createLightningGeometry, createParticleDescriptor, createWeatherScene } from '../src/weather-scene.js';
 
-test('legacy DOM scene no longer creates rain particles or clouds', () => {
-    const scene = createWeatherScene('rain', 9734);
-
-    assert.equal(scene.particles.length, 0);
-    assert.equal(scene.clouds.length, 0);
+test('legacy DOM scene no longer creates rain snow or blizzard particles', () => {
+    for (const mode of ['rain', 'snow', 'blizzard']) {
+        const scene = createWeatherScene(mode, 9734);
+        assert.equal(scene.particles.length, 0);
+        assert.equal(scene.clouds.length, 0);
+    }
 });
 
 test('weather scene generation is stable for the same seed', () => {
-    assert.deepEqual(createWeatherScene('snow', 42), createWeatherScene('snow', 42));
-    assert.notDeepEqual(createWeatherScene('snow', 42), createWeatherScene('snow', 43));
+    assert.deepEqual(createWeatherScene('hail', 42), createWeatherScene('hail', 42));
+    assert.notDeepEqual(createWeatherScene('hail', 42), createWeatherScene('hail', 43));
 });
 
 test('cloudy weather uses a small number of broad crisp fronts', () => {
@@ -46,14 +47,6 @@ test('lightning reaches into the scene with two to five branches', () => {
     assert.ok(bolt.branches.every(branch => branch.length >= 3));
 });
 
-test('blizzard has much stronger lateral movement than snow', () => {
-    const snow = createWeatherScene('snow', 17);
-    const blizzard = createWeatherScene('blizzard', 17);
-    const meanDrift = scene => scene.particles.reduce((sum, item) => sum + Math.abs(item.drift), 0) / scene.particles.length;
-
-    assert.ok(meanDrift(blizzard) > meanDrift(snow) * 1.5);
-});
-
 test('sunny scene has directional light and restrained clouds', () => {
     const scene = createWeatherScene('sunny', 31);
 
@@ -63,12 +56,12 @@ test('sunny scene has directional light and restrained clouds', () => {
 });
 
 test('mobile density lowers DOM counts while retaining all depth layers', () => {
-    const desktop = createWeatherScene('snow', { seed: 9734, density: 1 });
-    const mobile = createWeatherScene('snow', { seed: 9734, density: 0.55 });
+    const desktop = createWeatherScene('hail', { seed: 9734, density: 1 });
+    const mobile = createWeatherScene('hail', { seed: 9734, density: 0.55 });
 
-    assert.equal(desktop.particles.length, 82);
-    assert.equal(desktop.clouds.length, 4);
-    assert.equal(mobile.particles.length, 45);
+    assert.equal(desktop.particles.length, 68);
+    assert.equal(desktop.clouds.length, 5);
+    assert.equal(mobile.particles.length, 37);
     assert.equal(mobile.clouds.length, 3);
     assert.deepEqual(new Set(mobile.particles.map(item => item.depth)), new Set(['far', 'mid', 'near']));
 });

@@ -110,8 +110,8 @@ test('snow renderer uses one GSAP ticker callback and caps DPR', () => {
     assert.deepEqual(calls.transforms.at(-1), [2, 0, 0, 2, 0, 0]);
     assert.ok(calls.arcs > 0);
     assert.ok(calls.strokes > 0);
-    assert.ok(calls.cloudCurves >= 27);
-    assert.ok(calls.draws >= 2);
+    assert.ok(calls.cloudCurves >= 20);
+    assert.ok(calls.draws >= 4);
     renderer.destroy();
     assert.equal(ticker.callbacks.size, 0);
 

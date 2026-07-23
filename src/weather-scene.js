@@ -5,14 +5,10 @@ const DEPTHS = [
 ];
 
 const PARTICLE_COUNTS = Object.freeze({
-    snow: 82,
-    blizzard: 112,
     hail: 68,
 });
 
 const CLOUD_COUNTS = Object.freeze({
-    snow: 4,
-    blizzard: 5,
     cloudy: 6,
     sunny: 2,
     hail: 5,

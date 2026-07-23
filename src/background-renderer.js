@@ -1,5 +1,6 @@
 import { createWeatherScene } from './weather-scene.js';
 import { createRainRenderer } from './effects/rain-renderer.js';
+import { createSnowRenderer } from './effects/snow-renderer.js';
 import { gsap } from '../vendor/gsap-core.js';
 
 const ROOT_ID = 'st-weather-background';
@@ -56,6 +57,29 @@ function renderCanvasRain(root, controller, reducedMotion, mode) {
     if (typeof canvas.getContext !== 'function' || typeof globalThis.OffscreenCanvas !== 'function') return;
 
     const renderer = createRainRenderer({
+        canvas,
+        ticker: gsap.ticker,
+        utils: gsap.utils,
+        viewport: () => readRootViewport(root),
+        random: gsap.utils.random(0, 1, 0.0001, true),
+        mode,
+        reducedMotion,
+        documentRef: document,
+    });
+    renderer.start();
+    controller.signal.addEventListener('abort', () => renderer.destroy(), { once: true });
+}
+
+function renderCanvasSnow(root, controller, reducedMotion, mode) {
+    const atmosphere = createElement('weather-atmosphere');
+    const canvas = document.createElement('canvas');
+    canvas.className = 'weather-snow-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    root.replaceChildren(atmosphere, canvas);
+
+    if (typeof canvas.getContext !== 'function' || typeof globalThis.OffscreenCanvas !== 'function') return;
+
+    const renderer = createSnowRenderer({
         canvas,
         ticker: gsap.ticker,
         utils: gsap.utils,
@@ -132,6 +156,10 @@ export function setWeatherEffect(state, { mobileMode = false } = {}) {
 
     if (nextState === 'rain' || nextState === 'thunderstorm') {
         renderCanvasRain(root, controller, reducedMotion, nextState);
+        return;
+    }
+    if (nextState === 'snow' || nextState === 'blizzard') {
+        renderCanvasSnow(root, controller, reducedMotion, nextState);
         return;
     }
 

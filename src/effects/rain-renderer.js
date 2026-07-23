@@ -1,7 +1,7 @@
 import { advanceRainField, createRainField } from './rain-model.js';
+import { advanceCloudField, createCloudField, drawCloudField } from './cloud-field.js';
 
 const MAX_DELTA_SECONDS = 0.05;
-const CLOUD_DRIFT_PER_SECOND = 2.4;
 const RAIN_STYLES = Object.freeze({
     far: Object.freeze({ color: 'rgb(124 144 157)', coreOpacity: 0.72, coreWidth: 0.54 }),
     mid: Object.freeze({ color: 'rgb(151 174 188)', coreOpacity: 0.78, coreWidth: 0.58, outerOpacity: 0.08, outerWidth: 1.24 }),
@@ -11,90 +11,6 @@ const RAIN_STYLES = Object.freeze({
 function defaultCanvasFactory(width, height) {
     if (typeof OffscreenCanvas !== 'function') throw new TypeError('OffscreenCanvas is required for the cloud texture.');
     return new OffscreenCanvas(width, height);
-}
-
-function paintCloudFront(context, width, height, random, {
-    baseline,
-    variation,
-    segments,
-    color,
-    opacity,
-}) {
-    const baselineY = height * baseline;
-    const edge = Array.from(
-        { length: segments },
-        () => baselineY + (random() - 0.5) * height * variation,
-    );
-    const segmentWidth = width / segments;
-    const fadeEnd = Math.min(0.96, baseline + variation * 1.35);
-    const gradient = context.createLinearGradient(0, 0, 0, height);
-    gradient.addColorStop(0, `rgb(${color} / ${opacity * 0.72})`);
-    gradient.addColorStop(Math.max(0.08, baseline - variation), `rgb(${color} / ${opacity})`);
-    gradient.addColorStop(fadeEnd, `rgb(${color} / 0)`);
-    context.fillStyle = gradient;
-
-    context.beginPath();
-    context.moveTo(0, 0);
-    context.lineTo(0, edge[0]);
-
-    for (let index = 0; index < segments; index += 1) {
-        const previousY = edge[(index - 1 + segments) % segments];
-        const currentY = edge[index];
-        const nextY = edge[(index + 1) % segments];
-        const followingY = edge[(index + 2) % segments];
-        const startX = index * segmentWidth;
-        const endX = (index + 1) * segmentWidth;
-
-        context.bezierCurveTo(
-            startX + segmentWidth / 3,
-            currentY + (nextY - previousY) / 6,
-            endX - segmentWidth / 3,
-            nextY - (followingY - currentY) / 6,
-            endX,
-            nextY,
-        );
-    }
-
-    context.lineTo(width, 0);
-    context.closePath();
-    context.fill();
-}
-
-function createCloudTexture(canvasFactory, width, height, random, mode) {
-    const storm = mode === 'thunderstorm';
-    const textureWidth = Math.max(480, Math.ceil(width * 1.35));
-    const textureHeight = Math.max(220, Math.ceil(height * 0.62));
-    const texture = canvasFactory(textureWidth, textureHeight);
-    const context = texture.getContext('2d');
-    const canopy = context.createLinearGradient(0, 0, 0, textureHeight);
-    canopy.addColorStop(0, storm ? 'rgb(18 27 36 / 0.72)' : 'rgb(37 50 60 / 0.5)');
-    canopy.addColorStop(0.46, storm ? 'rgb(22 31 41 / 0.48)' : 'rgb(26 37 45 / 0.3)');
-    canopy.addColorStop(1, storm ? 'rgb(8 14 21 / 0)' : 'rgb(15 23 29 / 0)');
-    context.fillStyle = canopy;
-    context.fillRect(0, 0, textureWidth, textureHeight);
-
-    paintCloudFront(context, textureWidth, textureHeight, random, {
-        baseline: 0.26,
-        variation: 0.09,
-        segments: 7,
-        color: storm ? '35 46 58' : '54 68 78',
-        opacity: storm ? 0.3 : 0.2,
-    });
-    paintCloudFront(context, textureWidth, textureHeight, random, {
-        baseline: 0.38,
-        variation: 0.14,
-        segments: 9,
-        color: storm ? '25 36 48' : '42 56 66',
-        opacity: storm ? 0.34 : 0.24,
-    });
-    paintCloudFront(context, textureWidth, textureHeight, random, {
-        baseline: 0.5,
-        variation: 0.18,
-        segments: 11,
-        color: storm ? '15 25 36' : '31 44 53',
-        opacity: storm ? 0.4 : 0.28,
-    });
-    return texture;
 }
 
 function createLightningStrike(width, height, random) {
@@ -195,15 +111,13 @@ export function createRainRenderer({
     const context = canvas?.getContext?.('2d');
     if (!context) throw new TypeError('A Canvas 2D context is required.');
     if (!ticker?.add || !ticker?.remove) throw new TypeError('A GSAP-compatible ticker is required.');
-    if (!utils?.clamp || !utils?.wrap) throw new TypeError('GSAP utilities are required.');
+    if (!utils?.clamp) throw new TypeError('GSAP utilities are required.');
     if (typeof viewport !== 'function') throw new TypeError('A viewport reader is required.');
 
     let drops = [];
-    let cloudTexture = null;
-    let cloudOffset = 0;
+    let clouds = [];
     let lightning = null;
     let lightningDelay = 2.5 + random() * 3.5;
-    let wrapCloudOffset = value => value;
     let width = 1;
     let height = 1;
     let started = false;
@@ -213,12 +127,7 @@ export function createRainRenderer({
 
     const render = () => {
         context.clearRect(0, 0, width, height);
-        if (cloudTexture) {
-            const cloudY = -cloudTexture.height * 0.08;
-            context.globalAlpha = 0.82;
-            context.drawImage(cloudTexture, -cloudOffset, cloudY);
-            context.drawImage(cloudTexture, cloudTexture.width - cloudOffset, cloudY);
-        }
+        drawCloudField(context, clouds);
         if (lightning) drawLightning(context, lightning, width, height);
         context.lineCap = 'round';
         let activeLayer = null;
@@ -237,7 +146,7 @@ export function createRainRenderer({
 
     const tick = (_time, deltaTime = 16.67) => {
         const deltaSeconds = clampDelta(deltaTime / 1000);
-        cloudOffset = wrapCloudOffset(cloudOffset + CLOUD_DRIFT_PER_SECOND * deltaSeconds);
+        advanceCloudField(clouds, deltaSeconds, width, random);
         advanceRainField(drops, deltaSeconds, { width, height, random, mode });
         if (mode === 'thunderstorm') {
             lightningDelay -= deltaSeconds;
@@ -274,9 +183,7 @@ export function createRainRenderer({
         canvas.width = Math.round(width * pixelRatio);
         canvas.height = Math.round(height * pixelRatio);
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        cloudTexture = createCloudTexture(canvasFactory, width, height, random, mode);
-        cloudOffset = 0;
-        wrapCloudOffset = utils.wrap(0, cloudTexture.width);
+        clouds = createCloudField({ canvasFactory, width, height, mode, random });
         drops = createRainField({ width, height, random, mode });
         render();
     };

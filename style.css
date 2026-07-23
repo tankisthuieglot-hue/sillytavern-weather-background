@@ -32,7 +32,8 @@
 
 .weather-atmosphere { z-index: 0; transition: background 1s ease; }
 
-.weather-rain-canvas {
+.weather-rain-canvas,
+.weather-snow-canvas {
     position: absolute;
     z-index: 4;
     inset: 0;
@@ -126,7 +127,6 @@
 .weather-depth-mid { z-index: 5; }
 .weather-depth-near { z-index: 7; filter: blur(.8px); }
 
-.weather-snow,
 .weather-hail {
     width: var(--particle-width);
     height: var(--particle-width);
@@ -135,12 +135,7 @@
     box-shadow: 0 0 7px rgb(235 247 255 / .28);
 }
 
-.weather-snow { animation: weather-snow-fall var(--duration) var(--delay) linear infinite; }
 .weather-hail { animation: weather-hail-fall var(--duration) var(--delay) cubic-bezier(.25, .1, .35, 1) infinite; }
-#st-weather-background[data-weather="blizzard"] .weather-snow {
-    filter: blur(.35px);
-    animation-name: weather-blizzard-fall;
-}
 .weather-hail::after {
     content: '';
     position: absolute;
@@ -154,19 +149,9 @@
     animation: weather-hail-chip var(--duration) var(--delay) linear infinite;
 }
 
-@keyframes weather-snow-fall {
-    0% { transform: translate3d(0, -12vh, 0) rotate(0deg); }
-    45% { transform: translate3d(var(--drift-mid), 57vh, 0) rotate(var(--spin)); }
-    100% { transform: translate3d(var(--drift), 126vh, 0) rotate(var(--spin-end)); }
-}
 @keyframes weather-hail-fall {
     from { transform: translate3d(0, -12vh, 0); }
     to { transform: translate3d(var(--drift), 126vh, 0); }
-}
-@keyframes weather-blizzard-fall {
-    0% { transform: translate3d(18vw, -12vh, 0) rotate(0deg); }
-    42% { transform: translate3d(var(--drift-mid), 52vh, 0) rotate(var(--spin)); }
-    100% { transform: translate3d(var(--drift), 118vh, 0) rotate(var(--spin-end)); }
 }
 @keyframes weather-hail-chip {
     0%, 89% { opacity: 0; transform: translate3d(0, 0, 0) scale(.3); }

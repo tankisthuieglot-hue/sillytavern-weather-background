@@ -137,6 +137,17 @@ test('rain does not create legacy animated DOM particles', () => {
     assert.equal(drops.length, 0);
 });
 
+test('snow and blizzard use the approved canvas renderer without legacy DOM flakes', () => {
+    for (const mode of ['snow', 'blizzard']) {
+        setWeatherEffect(mode);
+        const root = elements.get('st-weather-background');
+
+        assert.equal(root.children.filter(child => child.className.includes('weather-snow-canvas')).length, 1);
+        assert.equal(root.children.filter(child => child.className.includes('weather-particle')).length, 0);
+        assert.equal(root.children.filter(child => child.className.includes('weather-cloud')).length, 0);
+    }
+});
+
 test('sunny weather places its light direction on the root', () => {
     setWeatherEffect('sunny');
     const root = elements.get('st-weather-background');
@@ -239,13 +250,13 @@ test('thunderstorm uses the canvas rain mode instead of legacy SVG lightning', a
 });
 
 test('particle variables avoid CSS typed multiplication for older mobile browsers', async () => {
-    setWeatherEffect('snow');
+    setWeatherEffect('hail');
     const root = elements.get('st-weather-background');
-    const flake = root.children.find(child => child.className.includes('weather-particle'));
+    const pellet = root.children.find(child => child.className.includes('weather-particle'));
     const stylesheet = await readFile(new URL('../style.css', import.meta.url), 'utf8');
 
-    assert.match(flake.style.values['--drift-mid'], /px$/);
-    assert.match(flake.style.values['--spin-end'], /deg$/);
+    assert.match(pellet.style.values['--drift-mid'], /px$/);
+    assert.match(pellet.style.values['--spin-end'], /deg$/);
     assert.doesNotMatch(stylesheet, /calc\(var\(--(?:drift|spin)\)\s*\*/);
 });
 
