@@ -4,7 +4,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "ilyar",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "homePage": "https://github.com/tankisthuieglot-hue/sillytavern-weather-background",
   "auto_update": true,
   "minimum_client_version": "1.18.0",
