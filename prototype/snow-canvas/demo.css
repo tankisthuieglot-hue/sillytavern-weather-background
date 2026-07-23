@@ -1,0 +1,28 @@
+:root {
+    color-scheme: dark;
+    background: #0b1015;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+}
+
+body {
+    background:
+        linear-gradient(180deg, rgb(123 145 160 / .2), transparent 38%),
+        radial-gradient(ellipse at 50% -12%, rgb(192 210 220 / .15), transparent 56%),
+        linear-gradient(165deg, #182129 0%, #10171d 52%, #090e12 100%);
+}
+
+#snow-canvas {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
