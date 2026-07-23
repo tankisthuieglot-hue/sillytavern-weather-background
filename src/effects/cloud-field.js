@@ -1,59 +1,59 @@
 const CLOUD_PRESETS = Object.freeze({
     rain: Object.freeze({
-        count: 5,
-        width: [0.25, 0.43],
-        y: [-0.03, 0.28],
-        speed: [1.1, 2.3],
-        opacity: [0.42, 0.68],
-        colors: ['99 116 128', '57 73 86', '25 38 49'],
+        count: 3,
+        width: [0.7, 0.96],
+        y: [-0.08, 0.2],
+        speed: [0.55, 1.2],
+        opacity: [0.12, 0.2],
+        colors: ['91 106 118', '65 80 93', '44 58 70'],
     }),
     thunderstorm: Object.freeze({
-        count: 6,
-        width: [0.28, 0.48],
-        y: [-0.06, 0.3],
-        speed: [2.2, 4.6],
-        opacity: [0.58, 0.82],
-        colors: ['67 82 96', '35 49 63', '13 24 35'],
+        count: 3,
+        width: [0.76, 1.02],
+        y: [-0.1, 0.21],
+        speed: [1.2, 2.6],
+        opacity: [0.17, 0.28],
+        colors: ['65 78 91', '45 58 71', '28 40 52'],
     }),
     snow: Object.freeze({
-        count: 4,
-        width: [0.24, 0.4],
-        y: [-0.02, 0.27],
-        speed: [0.55, 1.25],
-        opacity: [0.38, 0.6],
-        colors: ['166 181 191', '112 132 145', '62 81 95'],
+        count: 3,
+        width: [0.68, 0.92],
+        y: [-0.06, 0.22],
+        speed: [0.35, 0.75],
+        opacity: [0.1, 0.18],
+        colors: ['165 178 187', '137 153 164', '108 126 139'],
     }),
     blizzard: Object.freeze({
-        count: 5,
-        width: [0.28, 0.48],
-        y: [-0.05, 0.34],
-        speed: [6.5, 10.5],
-        opacity: [0.56, 0.78],
-        colors: ['112 130 143', '68 87 101', '30 46 60'],
+        count: 3,
+        width: [0.72, 1],
+        y: [-0.08, 0.24],
+        speed: [3.5, 6],
+        opacity: [0.15, 0.25],
+        colors: ['120 136 148', '91 108 121', '61 79 94'],
     }),
     cloudy: Object.freeze({
-        count: 7,
-        width: [0.24, 0.46],
-        y: [-0.03, 0.58],
-        speed: [0.45, 1.5],
-        opacity: [0.48, 0.74],
-        colors: ['146 161 172', '91 109 123', '43 59 72'],
+        count: 4,
+        width: [0.62, 0.9],
+        y: [-0.05, 0.48],
+        speed: [0.35, 0.9],
+        opacity: [0.21, 0.34],
+        colors: ['139 153 164', '108 124 137', '78 95 109'],
     }),
     sunny: Object.freeze({
-        count: 3,
-        width: [0.16, 0.3],
+        count: 2,
+        width: [0.5, 0.72],
         y: [0.12, 0.48],
-        speed: [0.6, 1.2],
-        opacity: [0.28, 0.48],
-        colors: ['226 229 222', '181 194 196', '111 132 141'],
+        speed: [0.3, 0.7],
+        opacity: [0.07, 0.13],
+        colors: ['220 224 220', '194 204 205', '166 181 187'],
     }),
     hail: Object.freeze({
-        count: 5,
-        width: [0.26, 0.44],
-        y: [-0.04, 0.32],
-        speed: [2, 4.2],
-        opacity: [0.5, 0.74],
-        colors: ['111 130 144', '61 80 95', '24 39 53'],
+        count: 3,
+        width: [0.7, 0.98],
+        y: [-0.08, 0.24],
+        speed: [1.2, 2.5],
+        opacity: [0.15, 0.25],
+        colors: ['116 133 146', '86 104 118', '57 75 90'],
     }),
 });
 
@@ -66,29 +66,30 @@ function between(random, minimum, maximum) {
 }
 
 function traceCloud(context, width, height, random) {
-    const base = height * between(random, 0.68, 0.76);
-    const crown = height * between(random, 0.17, 0.28);
-    const shoulder = height * between(random, 0.36, 0.48);
+    const base = height * between(random, 0.68, 0.75);
+    const upper = height * between(random, 0.35, 0.43);
+    const lower = height * between(random, 0.76, 0.84);
 
     context.beginPath();
-    context.moveTo(width * 0.035, base);
-    context.bezierCurveTo(width * 0.045, shoulder, width * 0.13, height * 0.43, width * 0.22, height * 0.5);
-    context.bezierCurveTo(width * 0.25, height * 0.3, width * 0.36, crown, width * 0.47, height * 0.37);
-    context.bezierCurveTo(width * 0.54, height * 0.14, width * 0.72, height * 0.17, width * 0.77, height * 0.42);
-    context.bezierCurveTo(width * 0.88, height * 0.37, width * 0.96, height * 0.48, width * 0.965, base);
-    context.bezierCurveTo(width * 0.82, height * 0.84, width * 0.18, height * 0.84, width * 0.035, base);
+    context.moveTo(width * 0.01, base);
+    context.bezierCurveTo(width * 0.06, upper, width * 0.17, height * 0.46, width * 0.25, height * 0.48);
+    context.bezierCurveTo(width * 0.34, height * 0.32, width * 0.46, height * 0.36, width * 0.54, height * 0.46);
+    context.bezierCurveTo(width * 0.65, height * 0.3, width * 0.78, height * 0.38, width * 0.85, height * 0.5);
+    context.bezierCurveTo(width * 0.93, height * 0.43, width * 0.985, height * 0.53, width * 0.99, base);
+    context.bezierCurveTo(width * 0.88, lower, width * 0.67, height * 0.78, width * 0.54, height * 0.8);
+    context.bezierCurveTo(width * 0.39, height * 0.9, width * 0.12, lower, width * 0.01, base);
     context.closePath();
 }
 
 function createCloudSprite(canvasFactory, width, random, colors) {
     const spriteWidth = Math.round(width);
-    const spriteHeight = Math.round(width * between(random, 0.31, 0.4));
+    const spriteHeight = Math.round(clamp(width * between(random, 0.14, 0.2), 72, 180));
     const sprite = canvasFactory(spriteWidth, spriteHeight);
     const context = sprite.getContext('2d');
     const gradient = context.createLinearGradient(0, 0, 0, spriteHeight);
-    gradient.addColorStop(0, `rgb(${colors[0]} / 0.92)`);
-    gradient.addColorStop(0.5, `rgb(${colors[1]} / 0.9)`);
-    gradient.addColorStop(1, `rgb(${colors[2]} / 0.82)`);
+    gradient.addColorStop(0, `rgb(${colors[0]} / 0.44)`);
+    gradient.addColorStop(0.48, `rgb(${colors[1]} / 0.58)`);
+    gradient.addColorStop(1, `rgb(${colors[2]} / 0.2)`);
     context.fillStyle = gradient;
     traceCloud(context, spriteWidth, spriteHeight, random);
     context.fill();
@@ -106,7 +107,7 @@ export function createCloudField({
     return Array.from({ length: preset.count }, (_, index) => {
         const depth = index % 3;
         const widthRatio = between(random, ...preset.width) * (0.82 + depth * 0.12);
-        const spriteWidth = clamp(width * widthRatio, 150, 540);
+        const spriteWidth = clamp(width * widthRatio, 240, 1100);
         const sprite = createCloudSprite(canvasFactory, spriteWidth, random, preset.colors);
         const section = (width + sprite.width) / preset.count;
         return {

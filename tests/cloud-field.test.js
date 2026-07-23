@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceCloudField, createCloudField, drawCloudField } from '../src/effects/cloud-field.js';
 
-test('cloud field uses cached contoured sprites instead of radial spots or full-width bands', () => {
+test('cloud field uses cached low-profile atmospheric bands', () => {
     const calls = { curves: 0, draws: 0, gradients: 0, sprites: 0 };
     const gradient = { addColorStop() {} };
     const spriteContext = {
@@ -40,10 +40,12 @@ test('cloud field uses cached contoured sprites instead of radial spots or full-
     drawCloudField(context, clouds);
     advanceCloudField(clouds, 1, 1280, () => 0.5);
 
-    assert.equal(clouds.length, 7);
-    assert.equal(calls.sprites, 7);
-    assert.ok(calls.curves >= 35);
-    assert.equal(calls.gradients, 7);
-    assert.equal(calls.draws, 7);
-    assert.ok(clouds.every(cloud => cloud.sprite.width < 1280 * 0.5));
+    assert.equal(clouds.length, 4);
+    assert.equal(calls.sprites, 4);
+    assert.ok(calls.curves >= 24);
+    assert.equal(calls.gradients, 4);
+    assert.equal(calls.draws, 4);
+    assert.ok(clouds.every(cloud => cloud.sprite.width >= 1280 * 0.5));
+    assert.ok(clouds.every(cloud => cloud.sprite.height <= 180));
+    assert.ok(clouds.every(cloud => cloud.opacity < 0.35));
 });

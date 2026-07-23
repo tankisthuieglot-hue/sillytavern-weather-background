@@ -141,22 +141,22 @@ test('reduced-motion mode renders one static frame without starting ticker', () 
     renderer.destroy();
 });
 
-test('renderer caches separate contoured cloud sprites and reuses them while GSAP advances', () => {
+test('renderer caches subtle cloud bands and reuses them while GSAP advances', () => {
     const { calls, renderer, ticker } = createFixture();
     renderer.start();
 
-    assert.equal(calls.cloudTextures, 5);
+    assert.equal(calls.cloudTextures, 3);
     assert.equal(calls.cloudPaints, 0);
-    assert.ok(calls.cloudCurves >= 25);
-    assert.equal(calls.cloudFills, 5);
+    assert.ok(calls.cloudCurves >= 18);
+    assert.equal(calls.cloudFills, 3);
     assert.equal(calls.cloudRadials, 0);
-    assert.ok(calls.draws >= 5);
+    assert.ok(calls.draws >= 3);
 
     const tick = [...ticker.callbacks][0];
     tick(0, 16.67);
 
-    assert.equal(calls.cloudTextures, 5);
-    assert.ok(calls.draws >= 10);
+    assert.equal(calls.cloudTextures, 3);
+    assert.ok(calls.draws >= 6);
     renderer.destroy();
 });
 
