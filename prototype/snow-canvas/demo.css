@@ -13,9 +13,14 @@ body {
 
 body {
     background:
-        linear-gradient(180deg, rgb(123 145 160 / .2), transparent 38%),
-        radial-gradient(ellipse at 50% -12%, rgb(192 210 220 / .15), transparent 56%),
+        linear-gradient(180deg, rgb(113 134 149 / .12), transparent 42%),
         linear-gradient(165deg, #182129 0%, #10171d 52%, #090e12 100%);
+}
+
+body[data-mode="blizzard"] {
+    background:
+        linear-gradient(150deg, rgb(117 139 153 / .11), transparent 48%),
+        linear-gradient(165deg, #141d25 0%, #0c1319 54%, #070b0f 100%);
 }
 
 #snow-canvas {

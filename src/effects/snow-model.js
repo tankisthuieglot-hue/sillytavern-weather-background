@@ -44,16 +44,17 @@ function layerForIndex(index, count) {
     return 'near';
 }
 
-function resetFlake(flake, { width, height, random, initial }) {
+function resetFlake(flake, { width, height, random, initial, mode }) {
     const layer = LAYERS[flake.layer];
+    const blizzard = mode === 'blizzard';
     flake.x = between(random, -width * 0.08, width * 1.08);
     flake.y = initial
         ? between(random, -height * 0.1, height)
         : -between(random, 8, height * 0.22 + 8);
-    flake.radius = between(random, ...layer.radius);
-    flake.opacity = between(random, ...layer.opacity);
-    flake.speed = between(random, ...layer.speed);
-    flake.sway = between(random, ...layer.sway);
+    flake.radius = between(random, ...layer.radius) * (blizzard ? 0.92 : 1);
+    flake.opacity = Math.min(0.76, between(random, ...layer.opacity) * (blizzard ? 1.12 : 1));
+    flake.speed = between(random, ...layer.speed) * (blizzard ? 1.38 : 1);
+    flake.sway = between(random, ...layer.sway) * (blizzard ? 0.42 : 1);
     flake.frequency = between(random, ...layer.frequency);
     flake.phase = between(random, 0, Math.PI * 2);
     flake.rotation = between(random, 0, Math.PI * 2);
@@ -61,16 +62,17 @@ function resetFlake(flake, { width, height, random, initial }) {
     return flake;
 }
 
-export function calculateSnowflakeCount(width, height) {
+export function calculateSnowflakeCount(width, height, mode = 'snow') {
     const area = Math.max(0, Number(width)) * Math.max(0, Number(height));
-    return clamp(Math.round(area / PIXELS_PER_FLAKE), MIN_FLAKES, MAX_FLAKES);
+    const intensity = mode === 'blizzard' ? 1.2 : 1;
+    return clamp(Math.round(area / PIXELS_PER_FLAKE * intensity), MIN_FLAKES, MAX_FLAKES);
 }
 
-export function createSnowField({ width, height, random = Math.random }) {
-    const count = calculateSnowflakeCount(width, height);
+export function createSnowField({ width, height, random = Math.random, mode = 'snow' }) {
+    const count = calculateSnowflakeCount(width, height, mode);
     return Array.from({ length: count }, (_, index) => resetFlake(
         { layer: layerForIndex(index, count) },
-        { width, height, random, initial: true },
+        { width, height, random, initial: true, mode },
     ));
 }
 
@@ -78,6 +80,7 @@ export function advanceSnowField(flakes, deltaSeconds, {
     width,
     height,
     wind = 0,
+    mode = 'snow',
     random = Math.random,
 }) {
     const elapsed = Math.max(0, Number(deltaSeconds) || 0);
@@ -88,7 +91,7 @@ export function advanceSnowField(flakes, deltaSeconds, {
         flake.rotation += flake.spin * elapsed;
 
         if (flake.y - flake.radius > height + 10) {
-            resetFlake(flake, { width, height, random, initial: false });
+            resetFlake(flake, { width, height, random, initial: false, mode });
         } else if (flake.x < -24) {
             flake.x = width + 20;
         } else if (flake.x > width + 24) {

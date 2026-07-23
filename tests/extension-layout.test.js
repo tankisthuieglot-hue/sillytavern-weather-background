@@ -44,7 +44,7 @@ test('release settings do not expose runtime diagnostics', async () => {
     assert.doesNotMatch(settings, /weather-background-diagnostics|weather-background-copy-diagnostics/);
     assert.doesNotMatch(source, /collectWeatherDiagnostics|updateDiagnostics|latestDiagnostics|navigator\.clipboard/);
     assert.doesNotMatch(stylesheet, /weather-background-diagnostics|weather-background-copy-diagnostics/);
-    assert.equal(manifest.version, '0.1.3');
+    assert.equal(manifest.version, '0.1.4');
 });
 
 test('extension settings stack controls vertically on narrow screens', async () => {
