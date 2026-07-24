@@ -148,7 +148,7 @@ test('renderer caches subtle cloud bands and reuses them while GSAP advances', (
     assert.equal(calls.cloudTextures, 3);
     assert.equal(calls.cloudPaints, 0);
     assert.ok(calls.cloudCurves >= 18);
-    assert.equal(calls.cloudFills, 3);
+    assert.equal(calls.cloudFills, 9);
     assert.equal(calls.cloudRadials, 0);
     assert.ok(calls.draws >= 3);
 

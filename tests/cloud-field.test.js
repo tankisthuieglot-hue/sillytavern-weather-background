@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceCloudField, createCloudField, drawCloudField } from '../src/effects/cloud-field.js';
 
-test('cloud field uses cached low-profile atmospheric bands', () => {
-    const calls = { curves: 0, draws: 0, gradients: 0, sprites: 0 };
+test('cloud field uses varied cached fronts in separated upper-screen lanes', () => {
+    const calls = { curves: 0, draws: 0, fills: 0, gradients: 0, sprites: 0 };
     const gradient = { addColorStop() {} };
     const spriteContext = {
         fillStyle: '',
@@ -17,7 +17,9 @@ test('cloud field uses cached low-profile atmospheric bands', () => {
             calls.curves += 1;
         },
         closePath() {},
-        fill() {},
+        fill() {
+            calls.fills += 1;
+        },
     };
     const canvasFactory = (width, height) => {
         calls.sprites += 1;
@@ -40,12 +42,15 @@ test('cloud field uses cached low-profile atmospheric bands', () => {
     drawCloudField(context, clouds);
     advanceCloudField(clouds, 1, 1280, () => 0.5);
 
-    assert.equal(clouds.length, 4);
-    assert.equal(calls.sprites, 4);
-    assert.ok(calls.curves >= 24);
-    assert.equal(calls.gradients, 4);
-    assert.equal(calls.draws, 4);
+    assert.equal(clouds.length, 3);
+    assert.equal(calls.sprites, 3);
+    assert.ok(calls.curves >= 90);
+    assert.equal(calls.gradients, 6);
+    assert.equal(calls.fills, 9);
+    assert.equal(calls.draws, 3);
+    assert.equal(new Set(clouds.map(cloud => cloud.profile)).size, 3);
     assert.ok(clouds.every(cloud => cloud.sprite.width >= 1280 * 0.5));
     assert.ok(clouds.every(cloud => cloud.sprite.height <= 180));
-    assert.ok(clouds.every(cloud => cloud.opacity < 0.35));
+    assert.ok(clouds.every(cloud => cloud.y + cloud.sprite.height <= 720 * 0.34));
+    assert.ok(clouds.every(cloud => cloud.opacity < 0.33));
 });
