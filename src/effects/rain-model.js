@@ -6,19 +6,19 @@ const LAYERS = Object.freeze({
     far: Object.freeze({
         length: [8, 20],
         width: [0.4, 0.7],
-        opacity: [0.09, 0.2],
+        opacity: [0.12, 0.24],
         speed: [430, 700],
     }),
     mid: Object.freeze({
         length: [18, 45],
         width: [0.6, 1.1],
-        opacity: [0.18, 0.38],
+        opacity: [0.23, 0.43],
         speed: [700, 1100],
     }),
     near: Object.freeze({
         length: [48, 92],
         width: [1, 1.75],
-        opacity: [0.28, 0.48],
+        opacity: [0.34, 0.5],
         speed: [1100, 1550],
     }),
 });

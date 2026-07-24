@@ -3,9 +3,9 @@ import { advanceCloudField, createCloudField, drawCloudField } from './cloud-fie
 
 const MAX_DELTA_SECONDS = 0.05;
 const RAIN_STYLES = Object.freeze({
-    far: Object.freeze({ color: 'rgb(124 144 157)', coreOpacity: 0.72, coreWidth: 0.54 }),
-    mid: Object.freeze({ color: 'rgb(151 174 188)', coreOpacity: 0.78, coreWidth: 0.58, outerOpacity: 0.08, outerWidth: 1.24 }),
-    near: Object.freeze({ color: 'rgb(171 191 203)', coreOpacity: 0.72, coreWidth: 0.56, outerOpacity: 0.07, outerWidth: 1.34 }),
+    far: Object.freeze({ color: 'rgb(137 157 170)', coreOpacity: 0.82, coreWidth: 0.6 }),
+    mid: Object.freeze({ color: 'rgb(163 184 197)', coreOpacity: 0.86, coreWidth: 0.64, outerOpacity: 0.1, outerWidth: 1.3 }),
+    near: Object.freeze({ color: 'rgb(183 201 212)', coreOpacity: 0.82, coreWidth: 0.62, outerOpacity: 0.09, outerWidth: 1.4 }),
 });
 
 function defaultCanvasFactory(width, height) {
