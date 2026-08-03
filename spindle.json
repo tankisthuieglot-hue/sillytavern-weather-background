@@ -1,0 +1,11 @@
+{
+  "version": "0.1.10",
+  "name": "Weather Background",
+  "identifier": "weather_background",
+  "author": "ilyar",
+  "github": "https://github.com/tankisthuieglot-hue/sillytavern-weather-background",
+  "homepage": "https://github.com/tankisthuieglot-hue/sillytavern-weather-background",
+  "description": "Animated weather backgrounds controlled by weather tracker tags.",
+  "permissions": [],
+  "entry_frontend": "dist/frontend.js"
+}
